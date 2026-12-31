@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Testing & tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
+
+# Private local context, credentials, and copyrighted papers (NEVER commit!)
+.local/
+AGENTS.local.md
+*.local.md
+*creds*.json
+*secret*.json
+rclone.conf
+*.pdf
+
+# RL artifacts (checkpoints, logs, weights)
+runs/
+checkpoints/
+*.pt
+*.pth
+*.onnx
