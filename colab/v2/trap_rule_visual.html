@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tail-Unreachable vs Truly Trapped (No Escaping Square)</title>
+<style>
+  /* Standalone browser theme defaults (T3 Code overrides these when embedded) */
+  :root {
+    --background: #0d1117;
+    --foreground: #e6edf3;
+    --card: #161b22;
+    --secondary: #21262d;
+    --secondary-foreground: #e6edf3;
+    --muted: #21262d;
+    --muted-foreground: #8b949e;
+    --border: #30363d;
+    --primary: #3b82f6;
+    --primary-foreground: #ffffff;
+    --code-background: #0d1117;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --destructive: #ef4444;
+    --chart-1: #3b82f6;
+    --radius: 10px;
+    --font-sans: system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+    background: var(--background);
+    color: var(--foreground);
+    line-height: 1.4;
+  }
+  body { max-width: 820px; margin: 0 auto; padding: 16px; }
+  .wrap { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 10px);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card.safe-card { border-color: color-mix(in srgb, var(--success) 55%, var(--border)); }
+  .card.trap-card { border-color: color-mix(in srgb, var(--destructive) 55%, var(--border)); }
+  .head-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .title { font-size: 14px; font-weight: 800; }
+  .badge {
+    font-size: 11px; font-weight: 700; font-family: var(--font-mono, monospace);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .b-safe { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 45%, transparent); }
+  .b-trap { background: color-mix(in srgb, var(--destructive) 18%, transparent); color: var(--destructive); border: 1px solid color-mix(in srgb, var(--destructive) 45%, transparent); }
+
+  .board-box {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: var(--code-background); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+  }
+  .grid6 {
+    display: grid; grid-template-columns: repeat(6, 36px); grid-template-rows: repeat(6, 36px); gap: 3px;
+  }
+  .cell {
+    width: 36px; height: 36px; border-radius: 5px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: var(--font-mono, monospace); font-weight: 800; font-size: 11px;
+    border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+    color: var(--muted-foreground);
+    line-height: 1.05;
+  }
+  .cell small { font-size: 8px; font-weight: 600; opacity: 0.9; }
+  .cell.pocket-safe { background: color-mix(in srgb, var(--success) 14%, transparent); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+  .cell.pocket-trap { background: color-mix(in srgb, var(--destructive) 16%, transparent); border-color: color-mix(in srgb, var(--destructive) 45%, transparent); }
+  .cell.exit-door { outline: 2px dashed var(--warning); outline-offset: -2px; }
+
+  .metrics {
+    display: flex; flex-direction: column; gap: 5px; font-size: 12px;
+  }
+  .mrow {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 8px; border-radius: 6px; background: var(--code-background); border: 1px solid var(--border);
+  }
+  .mono { font-family: var(--font-mono, monospace); font-weight: 700; }
+  .good { color: var(--success); }
+  .bad { color: var(--destructive); }
+  .warn { color: var(--warning); }
+
+  .ctrl-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius, 10px);
+    padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .btn {
+    padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--secondary); color: var(--secondary-foreground);
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn.primary { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ctrl-card">
+    <div style="font-size:12.5px; font-weight:700;">
+      Watch both snakes step forward (<span id="step-txt" class="mono warn">Tick 0 / 5</span>) — Notice the tail is outside the pocket in <strong>BOTH</strong>!
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <button class="btn" id="btn-reset">↺ Reset</button>
+      <button class="btn primary" id="btn-play">Pause</button>
+      <button class="btn" id="btn-step">Step →</button>
+    </div>
+  </div>
+
+  <div class="compare">
+    <!-- LEFT: ESCAPABLE (tail unreachable right now, BUT wall opens in 3 ticks!) -->
+    <div class="card safe-card">
+      <div class="head-row">
+        <span class="title">Case 1: Escapable Pocket</span>
+        <span class="badge b-safe" id="b-left">NO PENALTY</span>
+      </div>
+      <div class="board-box">
+        <div class="grid6" id="grid-left"></div>
+        <div style="font-size:11px; color:var(--muted-foreground);" id="cap-left">
+          Wall segment <strong class="warn">3t</strong> opens in 3 moves — snake has <strong>5</strong> empty cells to wait!
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="mrow"><span>Tail reachable right now?</span><span class="mono warn" id="l-tail">NO (outside)</span></div>
+        <div class="mrow"><span>Pocket size |R| vs Fastest Wall Opening</span><span class="mono good" id="l-math">|R|=5 ≥ min_ttv=3</span></div>
+        <div class="mrow"><span>Result after 4 moves</span><span class="mono good" id="l-res">ESCAPES! Door opens!</span></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: TRULY TRAPPED (no escaping square!) -->
+    <div class="card trap-card">
+      <div class="head-row">
+        <span class="title">Case 2: Truly Trapped (Doomed)</span>
+        <span class="badge b-trap" id="b-right">PENALIZE -10</span>
+      </div>
+      <div class="board-box">
+        <div class="grid6" id="grid-right"></div>
+        <div style="font-size:11px; color:var(--muted-foreground);" id="cap-right">
+          Fastest wall segment takes <strong class="bad">10t</strong> to move, but only <strong>5</strong> cells exist!
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="mrow"><span>Tail reachable right now?</span><span class="mono bad">NO (outside)</span></div>
+        <div class="mrow"><span>Pocket size |R| vs Fastest Wall Opening</span><span class="mono bad" id="r-math">|R|=5 &lt; min_ttv=10</span></div>
+        <div class="mrow"><span>Result after 5 moves</span><span class="mono bad" id="r-res">CERTAIN DEATH!</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 6x6 demo boards.
+// CASE 1 (Escapable):
+// Left half cols 0..1 has a 5-cell pocket: (1,0),(2,0),(3,0),(2,1),(3,1) ... let's make it exact valid contiguous snake!
+// Snake of length 12 whose TAIL is on the right side, and segments near the tail form the wall at col 2!
+// Head at (0,1), moving DOWN into pocket cols 0-1 (rows 0..2 = 6 cells, 5 empty!).
+// Let's trace exact valid 12-cell snake for Case 1:
+// Head (0,1) -> (0,2) -> (0,3) -> (0,4) -> (1,4) -> (2,4) -> (3,4) -> (3,3) -> (3,2) -> (2,2)[ttv=3!] -> (1,2)[ttv=2!] -> (1,3)[tail, ttv=1!]
+// Wait: (1,2) is adjacent to (1,1) in the pocket AND has ttv=2! Let's make (2,2) ttv=3 and (1,2) ttv=4? Even cleaner:
+// Head (0,1) -> (0,2)[11] -> (0,3)[10] -> (0,4)[9] -> (1,4)[8] -> (2,4)[7] -> (3,4)[6] -> (4,4)[5] -> (4,3)[4] -> (4,2)[3] -> (3,2)[2] -> (2,2)[1=tail]? No, we want tail NOT touching pocket!
+// Pocket is top-left 2x3 = rows 0..2, cols 0..1. Wall is col 2 rows 0..2 and row 3 cols 0..2!
+// Let's trace a valid contiguous snake (head->tail) that seals top-left 2x3 (rows 0..2, cols 0..1):
+// idx 0 (Head): (0,1)
+// idx 1: (0,2)
+// idx 2: (1,2)
+// idx 3: (2,2)
+// idx 4: (3,2)
+// idx 5: (3,1)
+// idx 6: (3,0)
+// idx 7: (4,0)
+// idx 8: (4,1)
+// idx 9: (4,2)
+// idx 10: (4,3)
+// idx 11 (Tail): (4,4)
+// Check Case 2 (TRAPPED):
+// Pocket = (0,0),(1,0),(2,0),(1,1),(2,1) = 5 empty cells.
+// Boundary body cells touching pocket: (0,1)[head,ttv=12], (0,2)[11], (1,2)[10], (2,2)[9], (3,1)[7], (3,0)[6].
+// Fastest wall to vacate is (3,0) with ttv=6 > |R|=5! (Every wall cell has ttv >= 6, while pocket only has 5 cells!)
+// Let's verify: head moves (1,1)->(2,1)->(2,0)->(1,0)->(0,0) = 5 moves, after move 5:
+//   after 5 moves, old (3,0) [idx 6, ttv=6] is STILL at idx 11 (tail!) when head reaches (0,0), NOT even adjacent to (0,0), and (0,0) is completely boxed in by (0,1) and (1,0)! DEAD!
+const CASE2_START = [
+  [0,1],[0,2],[1,2],[2,2],[3,2],[3,1],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4]
+];
+const CASE2_MOVES = [[1,1],[2,1],[2,0],[1,0],[0,0]]; // 5 moves -> boxed in at (0,0)!
+
+// Now CASE 1 (ESCAPABLE, exact SAME 5-cell pocket, tail STILL outside pocket!):
+// Reverse the snake direction along the wall so the REAR (low ttv) forms the bottom wall (3,0),(3,1)!
+// Head at (0,1) -> (0,2)[12] -> (0,3)[11] -> (0,4)[10] -> (1,4)[9] -> (1,3)[8] -> (1,2)[7] -> (2,2)[6] -> (3,2)[5] -> (3,1)[4] -> (3,0)[3] -> (4,0)[2] -> (4,1)[1=Tail, outside pocket!]
+// Wait: let's check boundary of pocket {(0,0),(1,0),(2,0),(1,1),(2,1)} (size 5):
+//   (3,0) touches (2,0) and has ttv = 3! (3,1) touches (2,1) and has ttv = 4!
+//   Tail (4,1) does NOT touch the pocket! So "tail reachable?" is NO!
+//   Now watch the snake stall inside the pocket:
+//   Move 1: head -> (0,0) [now (3,0) has ttv=2]
+//   Move 2: head -> (1,0) [now (3,0) has ttv=1]
+//   Move 3: head -> (2,0) [now (3,0) VACATES! It's EMPTY!]
+//   Move 4: head -> (3,0) [ESCAPES OUT OF THE POCKET into the open bottom half!]
+//   Move 5: head -> (4,0) [FREE IN OPEN SPACE!]
+const CASE1_START = [
+  [0,1],[0,2],[0,3],[0,4],[1,4],[1,3],[1,2],[2,2],[3,2],[3,1],[3,0],[4,0],[4,1]
+];
+const CASE1_MOVES = [[0,0],[1,0],[2,0],[3,0],[4,0]]; // 5 moves -> ESCAPES cleanly!
+
+function buildFrames(startSnake, moves) {
+  const frames = [startSnake.map(p => [...p])];
+  let cur = startSnake.map(p => [...p]);
+  for (const mv of moves) {
+    cur = [mv, ...cur.slice(0, cur.length - 1)];
+    frames.push(cur.map(p => [...p]));
+  }
+  return frames;
+}
+
+const F1 = buildFrames(CASE1_START, CASE1_MOVES);
+const F2 = buildFrames(CASE2_START, CASE2_MOVES);
+
+const DIRS = [[-1,0],[0,1],[1,0],[0,-1]];
+function analyze(snake) {
+  const map = new Map();
+  const L = snake.length;
+  snake.forEach(([r, c], i) => map.set(r*6 + c, { idx: i, ttv: L - i }));
+  const [hr, hc] = snake[0];
+  const q = [[hr, hc]];
+  const seen = new Set([hr*6 + hc]);
+  let minTtv = 999;
+  let doorKey = -1;
+  let touchesTail = false;
+  while (q.length) {
+    const [r, c] = q.pop();
+    for (const [dr, dc] of DIRS) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6) continue;
+      const k = nr*6 + nc;
+      if (map.has(k)) {
+        const info = map.get(k);
+        if (info.idx > 0) {
+          if (info.idx === L - 1) touchesTail = true;
+          if (info.ttv < minTtv) { minTtv = info.ttv; doorKey = k; }
+        }
+      } else if (!seen.has(k)) {
+        seen.add(k);
+        q.push([nr, nc]);
+      }
+    }
+  }
+  seen.delete(hr*6 + hc);
+  const totalEmpty = 36 - L;
+  const split = seen.size < totalEmpty;
+  const trapped = split && (minTtv > seen.size);
+  return { map, pocket: seen, size: seen.size, totalEmpty, split, minTtv, doorKey, touchesTail, trapped };
+}
+
+function makeGrid(id) {
+  const el = document.getElementById(id);
+  const cells = [];
+  for (let i = 0; i < 36; i++) {
+    const d = document.createElement('div');
+    d.className = 'cell';
+    el.appendChild(d);
+    cells.push(d);
+  }
+  return cells;
+}
+
+const gL = makeGrid('grid-left');
+const gR = makeGrid('grid-right');
+
+function drawBoard(cells, snake, isRight, step) {
+  const a = analyze(snake);
+  const L = snake.length;
+  for (let i = 0; i < 36; i++) {
+    const el = cells[i];
+    el.className = 'cell';
+    el.style.background = '';
+    el.style.color = '';
+    el.style.borderColor = '';
+    el.innerHTML = '';
+
+    if (a.map.has(i)) {
+      const { idx, ttv } = a.map.get(i);
+      if (idx === 0) {
+        el.innerHTML = `H<small>${ttv}t</small>`;
+        el.style.background = (isRight && step === 5) ? 'var(--destructive)' : 'var(--chart-1)';
+        el.style.color = '#fff';
+        el.style.borderColor = (isRight && step === 5) ? 'var(--destructive)' : 'var(--chart-1)';
+      } else if (idx === L - 1) {
+        el.innerHTML = `T<small>1t</small>`;
+        el.style.background = 'var(--warning)';
+        el.style.color = '#111';
+        el.style.borderColor = 'var(--warning)';
+      } else {
+        const pct = Math.round(22 + ((L - idx) / L) * 52);
+        el.innerHTML = `<small>${ttv}t</small>`;
+        el.style.background = `color-mix(in srgb, var(--success) ${pct}%, transparent)`;
+        el.style.borderColor = 'color-mix(in srgb, var(--success) 55%, transparent)';
+        el.style.color = 'var(--foreground)';
+        if (i === a.doorKey && a.split) el.classList.add('exit-door');
+      }
+    } else if (a.pocket.has(i)) {
+      el.classList.add(a.trapped ? 'pocket-trap' : 'pocket-safe');
+    }
+  }
+  return a;
+}
+
+let step = 0;
+let playing = true;
+
+function render() {
+  document.getElementById('step-txt').textContent = `Tick ${step} / 5`;
+  const aL = drawBoard(gL, F1[step], false, step);
+  const aR = drawBoard(gR, F2[step], true, step);
+
+  // Left labels
+  document.getElementById('l-tail').textContent = aL.touchesTail ? 'YES (open!)' : 'NO (outside)';
+  document.getElementById('l-tail').className = 'mono ' + (aL.touchesTail ? 'good' : 'warn');
+  document.getElementById('l-math').textContent = aL.split
+    ? `|R|=${aL.size} ≥ min_ttv=${aL.minTtv}`
+    : `OPEN! |R|=${aL.size}/${aL.totalEmpty}`;
+  document.getElementById('cap-left').innerHTML = step < 3
+    ? `Door <strong class="warn">${aL.minTtv}t</strong> opens in ${aL.minTtv} ticks — snake stalls in ${aL.size} empty cells.`
+    : `<strong class="good">ESCAPED!</strong> Cell (3,0) vacated just in time — whole board is open!`;
+  document.getElementById('l-res').textContent = step >= 3 ? 'ESCAPED CLEANLY!' : 'Will escape at Tick 3!';
+
+  // Right labels
+  document.getElementById('r-math').textContent = step === 5
+    ? `|R|=0 (0 safe moves!)`
+    : `|R|=${aR.size} < min_ttv=${aR.minTtv}`;
+  document.getElementById('cap-right').innerHTML = step < 5
+    ? `Fastest wall takes <strong class="bad">${aR.minTtv}t</strong>, but only <strong>${aR.size}</strong> cells left — impossible to wait!`
+    : `<strong class="bad">DEAD END!</strong> All 5 pocket cells filled and wall still hasn't opened!`;
+  document.getElementById('r-res').textContent = step === 5 ? 'TRAPPED & DEAD!' : 'No escaping square!';
+}
+
+render();
+setInterval(() => {
+  if (playing) {
+    step = (step + 1) % 6;
+    render();
+  }
+}, 1150);
+
+document.getElementById('btn-play').addEventListener('click', (e) => {
+  playing = !playing;
+  e.target.textContent = playing ? 'Pause' : 'Play';
+  e.target.classList.toggle('primary', playing);
+});
+document.getElementById('btn-step').addEventListener('click', () => {
+  playing = false;
+  document.getElementById('btn-play').textContent = 'Play';
+  document.getElementById('btn-play').classList.remove('primary');
+  step = (step + 1) % 6;
+  render();
+});
+document.getElementById('btn-reset').addEventListener('click', () => { step = 0; render(); });
+</script>
+</body>
+</html>
