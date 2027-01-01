@@ -262,6 +262,7 @@ def run_training(
     *,
     resume_path: str | None = None,
     resume_from_drive: bool = False,
+    init_weights_path: str | None = None,
     sync_drive: bool = False,
     drive_secret_name: str = "SAPERA_GDRIVE_JSON",
 ) -> list[dict[str, Any]]:
@@ -304,6 +305,14 @@ def run_training(
         print(f"[Resume] Loaded {resume_path} at iteration {start_iter}")
     else:
         model = build_model(cfg).to(device)
+        if init_weights_path is not None:
+            init_ckpt = torch.load(init_weights_path, map_location=device, weights_only=False)
+            model.load_state_dict(init_ckpt["model_state_dict"])
+            print(
+                f"[WarmStart] Loaded initial model weights from {init_weights_path} "
+                f"(source iter={init_ckpt.get('iteration', '?')})",
+                flush=True,
+            )
         optimizer = torch.optim.AdamW(
             model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay
         )
@@ -447,6 +456,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--drive-folder", type=str, default=None, help="Override Drive folder path")
     p.add_argument("--resume", type=str, default=None, help="Path to checkpoint .pt to resume from")
     p.add_argument(
+        "--init-weights",
+        type=str,
+        default=None,
+        help="Optional checkpoint .pt to warm-start model weights (ignored if resuming)",
+    )
+    p.add_argument(
         "--resume-from-drive",
         action="store_true",
         help="Auto-download latest.pt from Google Drive if present and resume",
@@ -489,6 +504,7 @@ def main() -> None:
         cfg,
         resume_path=args.resume,
         resume_from_drive=args.resume_from_drive,
+        init_weights_path=args.init_weights,
         sync_drive=args.sync_drive,
         drive_secret_name=args.drive_secret_name,
     )

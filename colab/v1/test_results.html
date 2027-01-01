@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sapera v1 Test Run Results (K=50, 20 Iters)</title>
+<style>
+  /* Standalone browser theme defaults (T3 Code overrides these when embedded) */
+  :root {
+    --background: #0d1117;
+    --foreground: #e6edf3;
+    --card: #161b22;
+    --muted: #21262d;
+    --muted-foreground: #8b949e;
+    --border: #30363d;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --destructive: #ef4444;
+    --chart-1: #3b82f6;
+    --chart-2: #14b8a6;
+    --chart-3: #f59e0b;
+    --radius: 10px;
+    --font-sans: system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+    background: var(--background);
+    color: var(--foreground);
+    line-height: 1.4;
+  }
+  body { max-width: 820px; margin: 0 auto; padding: 16px; }
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 10px);
+    padding: 12px 14px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .kpi-val {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: var(--font-mono, monospace);
+    margin: 2px 0;
+    color: var(--foreground);
+  }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+  .legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+  }
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  svg.chart {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .tip {
+    font-size: 11.5px;
+    font-family: var(--font-mono, monospace);
+    color: var(--muted-foreground);
+    margin-top: 6px;
+    min-height: 18px;
+  }
+  .badge-win {
+    color: var(--success);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Best Eval Avg Score</div>
+      <div class="kpi-val" style="color:var(--success);">91.69</div>
+      <div class="kpi-sub">Up from 48.12 · Max 116</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Final SP Avg Score</div>
+      <div class="kpi-val" style="color:var(--chart-1);">82.17</div>
+      <div class="kpi-sub">Up from 33.05 · Max 119</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Board Coverage</div>
+      <div class="kpi-val" style="color:var(--warning);">45.9 / 64</div>
+      <div class="kpi-sub"><span class="badge-win">2 full 64/64 wins</span> at Iter 20</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Compute Cost (T4)</div>
+      <div class="kpi-val">3.18 CU</div>
+      <div class="kpi-sub">2h 25m · 376.21 CU left</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Score Progression (Iterations 1 → 20 · K=50 Self-Play, K=100 Eval)</span>
+      <div class="legend">
+        <span class="leg-item"><span class="swatch" style="background:var(--success);"></span>Eval Avg Score (best.pt)</span>
+        <span class="leg-item"><span class="swatch" style="background:var(--chart-1);"></span>Self-Play Avg Score</span>
+        <span class="leg-item"><span class="swatch" style="background:var(--warning);"></span>Self-Play Max Score</span>
+      </div>
+    </div>
+    <svg id="score-chart" class="chart" viewBox="0 0 680 220"></svg>
+    <div id="score-tip" class="tip">Hover over any iteration point to inspect exact scores, length, and losses.</div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Snake Length Filled (out of 64)</span>
+        <div class="legend">
+          <span class="leg-item"><span class="swatch" style="background:var(--success);"></span>Eval Len</span>
+          <span class="leg-item"><span class="swatch" style="background:var(--chart-2);"></span>SP Len</span>
+        </div>
+      </div>
+      <svg id="len-chart" class="chart" viewBox="0 0 320 185"></svg>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Training Losses (Value &amp; Policy)</span>
+        <div class="legend">
+          <span class="leg-item"><span class="swatch" style="background:var(--chart-3);"></span>Value MSE (÷20)</span>
+          <span class="leg-item"><span class="swatch" style="background:var(--destructive);"></span>Policy CE</span>
+        </div>
+      </div>
+      <svg id="loss-chart" class="chart" viewBox="0 0 320 185"></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  {it:1,  sp:33.05, spMax:82,  ev:null,  evMax:null, spLen:18.9, evLen:null, v:175.73, p:1.034, win:0},
+  {it:2,  sp:31.39, spMax:76,  ev:48.12, evMax:91,   spLen:17.7, evLen:25.2, v:33.48,  p:1.056, win:0},
+  {it:3,  sp:39.42, spMax:90,  ev:null,  evMax:null, spLen:21.5, evLen:null, v:24.80,  p:1.046, win:0},
+  {it:4,  sp:42.08, spMax:89,  ev:67.00, evMax:85,   spLen:22.7, evLen:34.4, v:22.54,  p:1.044, win:0},
+  {it:5,  sp:48.77, spMax:85,  ev:null,  evMax:null, spLen:25.8, evLen:null, v:21.66,  p:1.028, win:0},
+  {it:6,  sp:45.69, spMax:94,  ev:65.12, evMax:99,   spLen:24.2, evLen:33.4, v:16.22,  p:1.005, win:0},
+  {it:7,  sp:52.97, spMax:85,  ev:null,  evMax:null, spLen:27.8, evLen:null, v:14.90,  p:0.982, win:0},
+  {it:8,  sp:52.17, spMax:93,  ev:64.56, evMax:98,   spLen:27.3, evLen:33.5, v:14.21,  p:0.953, win:0},
+  {it:9,  sp:61.94, spMax:93,  ev:null,  evMax:null, spLen:31.9, evLen:null, v:14.18,  p:0.942, win:0},
+  {it:10, sp:58.70, spMax:100, ev:73.56, evMax:97,   spLen:30.3, evLen:37.2, v:14.07,  p:0.909, win:0},
+  {it:11, sp:66.83, spMax:98,  ev:null,  evMax:null, spLen:34.3, evLen:null, v:13.09,  p:0.863, win:0},
+  {it:12, sp:72.30, spMax:105, ev:88.88, evMax:102,  spLen:36.9, evLen:44.1, v:12.58,  p:0.797, win:0},
+  {it:13, sp:66.62, spMax:119, ev:null,  evMax:null, spLen:34.1, evLen:null, v:11.86,  p:0.734, win:0},
+  {it:14, sp:72.75, spMax:112, ev:91.69, evMax:113,  spLen:36.6, evLen:45.9, v:12.59,  p:0.705, win:0},
+  {it:15, sp:76.73, spMax:112, ev:null,  evMax:null, spLen:38.9, evLen:null, v:12.16,  p:0.685, win:0},
+  {it:16, sp:69.97, spMax:113, ev:82.81, evMax:102,  spLen:35.6, evLen:41.4, v:11.29,  p:0.676, win:0},
+  {it:17, sp:80.36, spMax:111, ev:null,  evMax:null, spLen:40.3, evLen:null, v:10.79,  p:0.672, win:0},
+  {it:18, sp:79.47, spMax:117, ev:91.00, evMax:116,  spLen:39.8, evLen:45.6, v:10.53,  p:0.667, win:0},
+  {it:19, sp:80.25, spMax:115, ev:null,  evMax:null, spLen:40.8, evLen:null, v:10.18,  p:0.686, win:0},
+  {it:20, sp:82.17, spMax:116, ev:90.56, evMax:116,  spLen:41.6, evLen:45.4, v:9.84,   p:0.697, win:2}
+];
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function drawLineChart(svgId, { w, h, pad, yMin, yMax, yTicks, series, interactiveTip }) {
+  const svg = document.getElementById(svgId);
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const xOf = it => pad.l + ((it - 1) / 19) * pw;
+  const yOf = val => pad.t + ph - ((val - yMin) / (yMax - yMin)) * ph;
+
+  // Grid & Y labels
+  yTicks.forEach(yv => {
+    const y = yOf(yv);
+    svg.appendChild(svgEl('line', { x1: pad.l, y1: y, x2: w - pad.r, y2: y, stroke: 'var(--border)', 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: 0.7 }));
+    const t = svgEl('text', { x: pad.l - 7, y: y + 3.5, 'text-anchor': 'end', 'font-size': 10, fill: 'var(--muted-foreground)', 'font-family': 'var(--font-mono, monospace)' });
+    t.textContent = yv;
+    svg.appendChild(t);
+  });
+
+  // X labels
+  [1, 5, 10, 15, 20].forEach(it => {
+    const x = xOf(it);
+    const t = svgEl('text', { x, y: h - 6, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--muted-foreground)', 'font-family': 'var(--font-mono, monospace)' });
+    t.textContent = 'It ' + it;
+    svg.appendChild(t);
+  });
+
+  // Lines
+  series.forEach(s => {
+    const pts = DATA.filter(d => s.get(d) !== null).map(d => [xOf(d.it), yOf(Math.min(yMax, Math.max(yMin, s.get(d))))]);
+    const dStr = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+    svg.appendChild(svgEl('path', {
+      d: dStr, fill: 'none', stroke: s.color, 'stroke-width': s.width || 2.3,
+      'stroke-dasharray': s.dash || '', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+    }));
+    pts.forEach(([cx, cy], idx) => {
+      const c = svgEl('circle', { cx, cy, r: s.r || 3.2, fill: s.color, stroke: 'var(--card)', 'stroke-width': 1.2 });
+      svg.appendChild(c);
+    });
+  });
+
+  if (interactiveTip) {
+    const tip = document.getElementById(interactiveTip);
+    DATA.forEach(d => {
+      const x = xOf(d.it);
+      const hit = svgEl('rect', { x: x - 14, y: pad.t, width: 28, height: ph, fill: 'transparent', style: 'cursor:pointer' });
+      hit.addEventListener('mouseenter', () => {
+        const evTxt = d.ev !== null ? ` · Eval=${d.ev.toFixed(2)} (max ${d.evMax}, len ${d.evLen})` : '';
+        const winTxt = d.win ? ` · ★ ${d.win} FULL-BOARD WINS!` : '';
+        tip.textContent = `Iter ${d.it}/20: SP=${d.sp.toFixed(2)} (max ${d.spMax}, len ${d.spLen})${evTxt} · v_loss=${d.v.toFixed(2)} · p_loss=${d.p.toFixed(3)}${winTxt}`;
+      });
+      svg.appendChild(hit);
+    });
+  }
+}
+
+drawLineChart('score-chart', {
+  w: 680, h: 220, pad: { l: 38, r: 16, t: 14, b: 26 },
+  yMin: 20, yMax: 125, yTicks: [20, 40, 60, 80, 100, 120],
+  series: [
+    { get: d => d.spMax, color: 'var(--warning)', width: 1.8, dash: '4 3', r: 2.5 },
+    { get: d => d.sp, color: 'var(--chart-1)', width: 2.5, r: 3.3 },
+    { get: d => d.ev, color: 'var(--success)', width: 2.8, r: 4.2 }
+  ],
+  interactiveTip: 'score-tip'
+});
+
+drawLineChart('len-chart', {
+  w: 320, h: 185, pad: { l: 32, r: 22, t: 12, b: 24 },
+  yMin: 10, yMax: 64, yTicks: [16, 32, 48, 64],
+  series: [
+    { get: d => d.spLen, color: 'var(--chart-2)', width: 2.2, r: 2.6 },
+    { get: d => d.evLen, color: 'var(--success)', width: 2.6, r: 3.6 }
+  ]
+});
+
+drawLineChart('loss-chart', {
+  w: 320, h: 185, pad: { l: 34, r: 22, t: 12, b: 24 },
+  yMin: 0.4, yMax: 2.0, yTicks: [0.5, 1.0, 1.5, 2.0],
+  series: [
+    { get: d => d.it === 1 ? null : d.v / 20.0, color: 'var(--chart-3)', width: 2.2, r: 2.6 },
+    { get: d => d.p, color: 'var(--destructive)', width: 2.5, r: 2.8 }
+  ]
+});
+</script>
+</body>
+</html>
