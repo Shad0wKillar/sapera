@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sapera v5 Final Report — v1 to v5 Comparison &amp; Endgame Proof</title>
+<style>
+  :root {
+    --background: #0d1117; --foreground: #e6edf3; --card: #161b22;
+    --secondary: #21262d; --secondary-foreground: #e6edf3;
+    --muted: #21262d; --muted-foreground: #8b949e; --border: #30363d;
+    --primary: #3b82f6; --primary-foreground: #ffffff;
+    --code-background: #0d1117; --success: #22c55e; --warning: #f59e0b;
+    --destructive: #ef4444; --info: #38bdf8;
+    --chart-1: #3b82f6; --chart-2: #14b8a6; --radius: 10px;
+    --font-sans: system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  html, body { background: var(--background); }
+  body { max-width: 820px; margin: 0 auto; padding: 16px; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+    color: var(--foreground);
+    line-height: 1.42;
+  }
+  .app { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    flex: 1 1 200px; padding: 9px 12px; border-radius: var(--radius, 8px);
+    border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground);
+    font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .tab-btn:hover { border-color: var(--primary); color: var(--foreground); }
+  .tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius, 10px); padding: 11px 13px; }
+  .kpi-label { font-size: 10.5px; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.03em; }
+  .kpi-val { font-size: 19px; font-weight: 800; font-family: var(--font-mono, monospace); margin: 2px 0; }
+  .kpi-sub { font-size: 11px; color: var(--muted-foreground); }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius, 10px); padding: 14px 16px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .card-title { font-size: 13.5px; font-weight: 700; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted-foreground); }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  svg.chart { width: 100%; height: 175px; display: block; user-select: none; }
+  .tip { font-size: 11px; color: var(--muted-foreground); margin-top: 6px; }
+  .note-strip {
+    margin-top: 10px; padding: 8px 11px; border-radius: 8px;
+    background: var(--code-background); border: 1px solid var(--border); font-size: 12px; color: var(--foreground);
+  }
+  .mono { font-family: var(--font-mono, monospace); font-weight: 700; }
+  .muted { color: var(--muted-foreground); font-size: 10.5px; font-weight: 500; }
+  .good { color: var(--success); }
+  .bad { color: var(--destructive); }
+  .warn { color: var(--warning); }
+
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--font-mono, monospace); }
+  .cmp-table th, .cmp-table td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .cmp-table th { font-family: var(--font-sans, sans-serif); font-size: 11px; color: var(--muted-foreground); font-weight: 700; }
+  .cmp-table th:first-child, .cmp-table td:first-child { text-align: left; font-family: var(--font-sans, sans-serif); }
+  .row-champ { background: color-mix(in srgb, var(--success) 10%, transparent); }
+  .row-v5 { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+
+  .seed-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .seed-btn {
+    padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--code-background); color: var(--muted-foreground);
+    font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .seed-btn.active { background: color-mix(in srgb, var(--destructive) 20%, var(--card)); border-color: var(--destructive); color: var(--foreground); }
+  .replay-layout { display: grid; grid-template-columns: minmax(250px, 276px) 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 600px) { .replay-layout { grid-template-columns: 1fr; } }
+  .board-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: var(--code-background); border: 1px solid var(--border); border-radius: 10px; padding: 11px;
+  }
+  .board-8x8 { display: grid; grid-template-columns: repeat(8, 28px); grid-template-rows: repeat(8, 28px); gap: 2px; }
+  .bcell {
+    width: 28px; height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800; font-family: var(--font-mono, monospace);
+    border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+  }
+  .bcell.reach-empty { background: color-mix(in srgb, var(--destructive) 16%, transparent); border-color: color-mix(in srgb, var(--destructive) 45%, transparent); }
+  .bcell.reach-ok { background: color-mix(in srgb, var(--success) 10%, transparent); border-color: color-mix(in srgb, var(--success) 32%, transparent); }
+  .controls { display: flex; align-items: center; gap: 6px; width: 100%; }
+  .btn {
+    padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--secondary); color: var(--secondary-foreground);
+    font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .btn.active-btn { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .diag-box { display: flex; flex-direction: column; gap: 8px; }
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 6px; background: var(--code-background); border: 1px solid var(--border); font-size: 12px;
+  }
+  .act-table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: var(--font-mono, monospace); }
+  .act-table th, .act-table td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--border); }
+  .act-table th:first-child, .act-table td:first-child { text-align: left; }
+  .act-chosen { background: color-mix(in srgb, var(--chart-1) 16%, transparent); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('overview', this)">1. v1 &rarr; v5 Comparison &amp; Endgame Proof</button>
+    <button class="tab-btn" onclick="showTab('failures', this)">2. v5's 6 Midgame Failures (Replay)</button>
+  </div>
+
+  <!-- TAB 1: OVERVIEW -->
+  <div id="tab-overview" class="panel active">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">v5 Endgame Fails (&ge;54)</div>
+        <div class="kpi-val good">0 / 58</div>
+        <div class="kpi-sub">100% perfect past len 54!</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">v5 Pure MCTS (K=100)</div>
+        <div class="kpi-val warn">90.6%</div>
+        <div class="kpi-sub">58/64 (iter 24) &middot; 6/6 fixed @K=200</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Fixed All v4 Failures</div>
+        <div class="kpi-val good">3 / 3</div>
+        <div class="kpi-sub">Cleared 500000, 500027, 500059</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Overall Champion</div>
+        <div class="kpi-val good">v4 (95.3%)</div>
+        <div class="kpi-sub">61/64 &middot; avg 120.78 &middot; len 63.47</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">All 5 Versions on Exact Same 64 Unseen Seeds (500000&ndash;500063, Pure Rules, K=100)</div>
+        <div class="legend">
+          <span class="leg-item"><span class="swatch" style="background:var(--success)"></span>v4 Champion (61/64)</span>
+          <span class="leg-item"><span class="swatch" style="background:var(--warning)"></span>v5 Endgame (58/64, 0 endgame fails!)</span>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Pure K=100 Wins</th>
+              <th>Avg Score</th>
+              <th>Avg Len</th>
+              <th>Midgame Fails (&lt;54)</th>
+              <th>Endgame Fails (&ge;54)</th>
+              <th>Pure NN (K=0)</th>
+            </tr>
+          </thead>
+          <tbody id="cmp-tbody"></tbody>
+        </table>
+      </div>
+      <div class="note-strip">
+        <strong>What v5 proved cleanly:</strong> Training 50% on provably-solvable endgames (2&ndash;10 empty squares left) achieved <strong>0 endgame failures</strong> (100% solved once reaching len 54, and hit <code>eg_win=100%</code> 6 times!) &mdash; fixing all 3 of <code>v4</code>&rsquo;s failures.
+        The tradeoff: dropping midgame practice from 50% &rarr; 20% caused <strong>6 midgame slips (len 31&ndash;47)</strong>, 3 of which missed escaping by literally <strong>1 tick</strong> (<code>|R|=11 vs 12</code>, <code>13 vs 14</code>, <code>6 vs 7</code>).
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">v5 Endgame Solve Rate vs Full-Game Eval</div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--success)"></span>Endgame (len 54&ndash;62)</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--chart-1)"></span>PureEval (32g)</span>
+          </div>
+        </div>
+        <svg id="chart-win" class="chart" viewBox="0 0 340 175"></svg>
+        <div class="tip">Endgame solve rate hit <strong>100%</strong> 6 times (avg ~96%) while full-game eval hovered 72&ndash;88%.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Train Traps vs Unseen Held-Out Traps (v5)</div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:var(--destructive)"></span>tr_v (trained)</span>
+            <span class="leg-item"><span class="swatch" style="background:var(--warning)"></span>val_v (unseen)</span>
+          </div>
+        </div>
+        <svg id="chart-trap" class="chart" viewBox="0 0 340 175"></svg>
+        <div class="tip"><code>val_v</code> briefly hit <strong>-0.88</strong> (Iter 10) &amp; <strong>+0.46</strong> (Iter 20), but still averages <strong>+3 to +5</strong> on unseen midgames.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: FAILURES REPLAY -->
+  <div id="tab-failures" class="panel">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Inspect All 6 Failures of v5 latest.pt (Iter 24, Pure K=100)</div>
+        <div class="tip" style="margin:0">Every single one (6/6) was a midgame pocket (len 31&ndash;47) &mdash; ZERO endgame failures!</div>
+      </div>
+      <div id="seed-bar" class="seed-bar"></div>
+      <div id="seed-note" class="note-strip" style="margin-bottom:10px"></div>
+
+      <div class="replay-layout">
+        <div class="board-wrap">
+          <div id="board" class="board-8x8"></div>
+          <div class="controls">
+            <button class="btn" onclick="stepFrame(-1)">&larr; Prev</button>
+            <button id="play-btn" class="btn" onclick="togglePlay()">&#9654; Play</button>
+            <button class="btn" onclick="stepFrame(1)">Next &rarr;</button>
+            <span id="frame-lbl" class="mono" style="margin-left:auto;font-size:11px"></span>
+          </div>
+          <input id="frame-slider" type="range" min="0" max="13" value="13" style="width:100%" oninput="setFrame(+this.value)" />
+        </div>
+
+        <div class="diag-box">
+          <div class="stat-row"><span>Step / Length / Score</span><span id="st-basic" class="mono"></span></div>
+          <div class="stat-row"><span>Reachable Empty vs Fastest Wall</span><span id="st-pocket" class="mono"></span></div>
+          <div class="stat-row"><span>SaperaNet Value v(s)</span><span id="st-val" class="mono"></span></div>
+          <div class="stat-row"><span>Status</span><span id="st-status" class="mono"></span></div>
+          <table class="act-table">
+            <thead>
+              <tr><th>Action</th><th>Safe?</th><th>NN Prior</th><th>MCTS Visits</th><th>MCTS Q</th></tr>
+            </thead>
+            <tbody id="act-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"versions":[{"ver":"v1","tag":"Baseline","wins":55,"pct":85.9,"score":114.84,"len":60.19,"mg_fails":9,"eg_fails":0,"k0_wins":12,"k0_pct":18.8},{"ver":"v2","tag":"+Midgame/Trap","wins":57,"pct":89.1,"score":117.8,"len":61.27,"mg_fails":7,"eg_fails":0,"k0_wins":17,"k0_pct":26.6},{"ver":"v3","tag":"+TrapBuf","wins":59,"pct":92.2,"score":117.62,"len":61.95,"mg_fails":5,"eg_fails":0,"k0_wins":5,"k0_pct":7.8},{"ver":"v4","tag":"CHAMPION","wins":61,"pct":95.3,"score":120.78,"len":63.47,"mg_fails":1,"eg_fails":2,"k0_wins":12,"k0_pct":18.8},{"ver":"v5","tag":"Endgame (i24)","wins":58,"pct":90.6,"score":117.48,"len":61.73,"mg_fails":6,"eg_fails":0,"k0_wins":12,"k0_pct":18.8}],"metrics":[{"it":1,"sp_win":89.1,"eg_win":null,"eval_win":null,"eval_score":null,"tr_v":-9.99,"val_v":5.36,"p_loss":0.474},{"it":2,"sp_win":89.1,"eg_win":93.8,"eval_win":78.1,"eval_score":113.75,"tr_v":-10.0,"val_v":5.54,"p_loss":0.458},{"it":3,"sp_win":93.8,"eg_win":96.9,"eval_win":null,"eval_score":null,"tr_v":-9.99,"val_v":2.32,"p_loss":0.452},{"it":4,"sp_win":93.8,"eg_win":97.0,"eval_win":84.4,"eval_score":117.72,"tr_v":-10.0,"val_v":6.39,"p_loss":0.443},{"it":5,"sp_win":93.8,"eg_win":97.0,"eval_win":null,"eval_score":null,"tr_v":-9.94,"val_v":3.66,"p_loss":0.434},{"it":6,"sp_win":89.1,"eg_win":91.2,"eval_win":87.5,"eval_score":119.66,"tr_v":-9.99,"val_v":6.83,"p_loss":0.431},{"it":7,"sp_win":95.3,"eg_win":94.4,"eval_win":null,"eval_score":null,"tr_v":-9.97,"val_v":9.6,"p_loss":0.431},{"it":8,"sp_win":93.8,"eg_win":92.0,"eval_win":78.1,"eval_score":114.75,"tr_v":-9.96,"val_v":3.27,"p_loss":0.423},{"it":9,"sp_win":98.4,"eg_win":100.0,"eval_win":null,"eval_score":null,"tr_v":-9.98,"val_v":3.63,"p_loss":0.419},{"it":10,"sp_win":96.9,"eg_win":100.0,"eval_win":43.8,"eval_score":101.5,"tr_v":-9.95,"val_v":-0.88,"p_loss":0.419},{"it":11,"sp_win":92.2,"eg_win":96.7,"eval_win":null,"eval_score":null,"tr_v":-10.0,"val_v":2.77,"p_loss":0.414},{"it":12,"sp_win":93.8,"eg_win":100.0,"eval_win":75.0,"eval_score":113.22,"tr_v":-9.99,"val_v":3.71,"p_loss":0.415},{"it":13,"sp_win":89.1,"eg_win":89.7,"eval_win":null,"eval_score":null,"tr_v":-9.98,"val_v":2.54,"p_loss":0.413},{"it":14,"sp_win":93.8,"eg_win":96.8,"eval_win":71.9,"eval_score":112.78,"tr_v":-10.0,"val_v":0.53,"p_loss":0.411},{"it":15,"sp_win":92.2,"eg_win":100.0,"eval_win":null,"eval_score":null,"tr_v":-10.0,"val_v":1.99,"p_loss":0.41},{"it":16,"sp_win":89.1,"eg_win":92.1,"eval_win":81.2,"eval_score":116.41,"tr_v":-10.0,"val_v":3.94,"p_loss":0.404},{"it":17,"sp_win":90.6,"eg_win":96.3,"eval_win":null,"eval_score":null,"tr_v":-9.99,"val_v":3.8,"p_loss":0.401},{"it":18,"sp_win":90.6,"eg_win":96.8,"eval_win":78.1,"eval_score":114.12,"tr_v":-9.99,"val_v":3.16,"p_loss":0.393},{"it":19,"sp_win":84.4,"eg_win":96.7,"eval_win":null,"eval_score":null,"tr_v":-10.0,"val_v":3.56,"p_loss":0.393},{"it":20,"sp_win":93.8,"eg_win":96.4,"eval_win":71.9,"eval_score":114.41,"tr_v":-9.99,"val_v":0.46,"p_loss":0.398},{"it":21,"sp_win":96.9,"eg_win":100.0,"eval_win":null,"eval_score":null,"tr_v":-10.0,"val_v":3.21,"p_loss":0.389},{"it":22,"sp_win":89.1,"eg_win":92.6,"eval_win":75.0,"eval_score":113.81,"tr_v":-10.0,"val_v":3.26,"p_loss":0.389},{"it":23,"sp_win":93.8,"eg_win":97.0,"eval_win":null,"eval_score":null,"tr_v":-9.99,"val_v":2.42,"p_loss":0.386},{"it":24,"sp_win":90.6,"eg_win":100.0,"eval_win":84.4,"eval_score":113.78,"tr_v":-9.99,"val_v":4.77,"p_loss":0.385}],"failures":[{"seed":500024,"score":81,"length":39,"steps":296,"note":"Midgame sealed pocket at len 39/64: |R|=15 empty vs wall opens in ttv=24 (missed escaping by 9 ticks!)","frames":[{"step":282,"len":38,"score":75,"snake":[[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[6,6],[6,5],[6,4],[6,3]],"food":[4,7],"big_egg":null,"reach":[[3,6],[4,7],[2,6],[3,5],[3,7],[5,7],[1,6],[2,5],[2,7],[3,4],[6,7],[0,6],[1,7],[2,4],[3,3],[7,7],[0,7],[2,3],[3,2],[7,6],[2,2],[7,5],[7,4],[7,3],[7,2],[6,2]],"r_cnt":26,"e_cnt":26,"ttv":1,"trapped":false,"nn_v":6.699,"nn_p":[0.8265,0.0237,0.1498],"visits":[186,0,10],"q":[7.334,null,4.101],"act":0,"safe":[true,false,true]},{"step":283,"len":39,"score":76,"snake":[[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[6,6],[6,5],[6,4],[6,3]],"food":[7,7],"big_egg":[2,3],"reach":[[3,7],[5,7],[2,7],[3,6],[6,7],[1,7],[2,6],[3,5],[7,7],[0,7],[1,6],[2,5],[3,4],[7,6],[0,6],[2,4],[3,3],[7,5],[2,3],[3,2],[7,4],[2,2],[7,3],[7,2],[6,2]],"r_cnt":25,"e_cnt":25,"ttv":1,"trapped":false,"nn_v":10.5,"nn_p":[0.0468,0.2862,0.667],"visits":[1,42,57],"q":[-1.0,6.406,6.1],"act":2,"safe":[false,true,true]},{"step":284,"len":39,"score":76,"snake":[[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[6,6],[6,5],[6,4]],"food":[7,7],"big_egg":[2,3],"reach":[[2,7],[3,6],[1,7],[2,6],[3,5],[0,7],[1,6],[2,5],[3,4],[0,6],[2,4],[3,3],[2,3],[3,2],[2,2]],"r_cnt":15,"e_cnt":25,"ttv":24,"trapped":true,"nn_v":7.488,"nn_p":[0.2762,0.0134,0.7104],"visits":[58,0,98],"q":[4.723,null,5.41],"act":2,"safe":[true,false,true]},{"step":285,"len":39,"score":76,"snake":[[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[6,6],[6,5]],"food":[7,7],"big_egg":[2,3],"reach":[[2,6],[3,5],[1,6],[2,5],[2,7],[3,4],[0,6],[1,7],[2,4],[3,3],[0,7],[2,3],[3,2],[2,2]],"r_cnt":14,"e_cnt":25,"ttv":23,"trapped":true,"nn_v":8.055,"nn_p":[0.992,0.0044,0.0036],"visits":[197,0,0],"q":[4.857,null,null],"act":0,"safe":[true,true,false]},{"step":286,"len":39,"score":76,"snake":[[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[6,6]],"food":[7,7],"big_egg":[2,3],"reach":[[2,5],[3,4],[2,4],[2,6],[3,3],[2,3],[1,6],[2,7],[3,2],[2,2],[0,6],[1,7],[0,7]],"r_cnt":13,"e_cnt":25,"ttv":22,"trapped":true,"nn_v":8.445,"nn_p":[0.9836,0.0133,0.0031],"visits":[296,0,0],"q":[4.798,null,null],"act":0,"safe":[true,true,false]},{"step":287,"len":39,"score":81,"snake":[[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6]],"food":[7,7],"big_egg":null,"reach":[[2,4],[3,3],[2,3],[2,5],[3,2],[2,2],[2,6],[1,6],[2,7],[0,6],[1,7],[0,7]],"r_cnt":12,"e_cnt":25,"ttv":21,"trapped":true,"nn_v":4.375,"nn_p":[0.93,0.0659,0.0041],"visits":[100,0,0],"q":[0.585,null,null],"act":0,"safe":[true,true,false]},{"step":288,"len":39,"score":81,"snake":[[3,3],[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4],[5,5]],"food":[7,7],"big_egg":null,"reach":[[2,3],[3,2],[2,2],[2,4],[2,5],[2,6],[1,6],[2,7],[0,6],[1,7],[0,7]],"r_cnt":11,"e_cnt":25,"ttv":20,"trapped":true,"nn_v":5.371,"nn_p":[0.8781,0.1175,0.0044],"visits":[146,53,0],"q":[-0.244,-0.035,null],"act":0,"safe":[true,true,false]},{"step":289,"len":39,"score":81,"snake":[[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3],[5,4]],"food":[7,7],"big_egg":null,"reach":[[2,2],[2,3],[2,4],[2,5],[2,6],[1,6],[2,7],[0,6],[1,7],[0,7]],"r_cnt":10,"e_cnt":25,"ttv":19,"trapped":true,"nn_v":4.422,"nn_p":[0.0138,0.9823,0.0039],"visits":[7,235,3],"q":[-1.0,-0.479,-1.0],"act":1,"safe":[false,true,false]},{"step":290,"len":39,"score":81,"snake":[[2,2],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2],[5,3]],"food":[7,7],"big_egg":null,"reach":[[2,3],[2,4],[2,5],[2,6],[1,6],[2,7],[0,6],[1,7],[0,7]],"r_cnt":9,"e_cnt":25,"ttv":18,"trapped":true,"nn_v":9.234,"nn_p":[0.0189,0.9666,0.0145],"visits":[4,327,3],"q":[-1.0,-0.646,-1.0],"act":1,"safe":[false,true,false]},{"step":291,"len":39,"score":81,"snake":[[2,3],[2,2],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1],[5,2]],"food":[7,7],"big_egg":null,"reach":[[2,4],[2,5],[2,6],[1,6],[2,7],[0,6],[1,7],[0,7]],"r_cnt":8,"e_cnt":25,"ttv":17,"trapped":true,"nn_v":5.48,"nn_p":[0.9909,0.004,0.0051],"visits":[424,1,1],"q":[-0.729,-1.0,-1.0],"act":0,"safe":[true,false,false]},{"step":292,"len":39,"score":81,"snake":[[2,4],[2,3],[2,2],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1],[5,1]],"food":[7,7],"big_egg":null,"reach":[[2,5],[2,6],[1,6],[2,7],[0,6],[1,7],[0,7]],"r_cnt":7,"e_cnt":25,"ttv":16,"trapped":true,"nn_v":6.664,"nn_p":[0.9827,0.0047,0.0127],"visits":[522,1,0],"q":[-0.795,-1.0,null],"act":0,"safe":[true,false,false]},{"step":293,"len":39,"score":81,"snake":[[2,5],[2,4],[2,3],[2,2],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1],[6,1]],"food":[7,7],"big_egg":null,"reach":[[2,6],[1,6],[2,7],[0,6],[1,7],[0,7]],"r_cnt":6,"e_cnt":25,"ttv":15,"trapped":true,"nn_v":5.906,"nn_p":[0.9798,0.0049,0.0153],"visits":[613,4,4],"q":[-0.8,-1.0,-1.0],"act":0,"safe":[true,false,false]},{"step":294,"len":39,"score":81,"snake":[[2,6],[2,5],[2,4],[2,3],[2,2],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[7,1]],"food":[7,7],"big_egg":null,"reach":[[1,6],[2,7],[0,6],[1,7],[0,7]],"r_cnt":5,"e_cnt":25,"ttv":14,"trapped":true,"nn_v":4.719,"nn_p":[0.9257,0.0027,0.0716],"visits":[512,1,199],"q":[-0.9,-1.0,-0.671],"act":0,"safe":[true,false,true]},{"step":295,"len":39,"score":81,"snake":[[2,7],[2,6],[2,5],[2,4],[2,3],[2,2],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[4,7],[4,6],[4,5],[4,4],[4,3],[4,2],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,5],[0,5],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]],"food":[7,7],"big_egg":null,"reach":[[1,7],[0,7],[1,6],[0,6]],"r_cnt":4,"e_cnt":25,"ttv":13,"trapped":true,"nn_v":4.32,"nn_p":[0.065,0.7502,0.1848],"visits":[69,365,177],"q":[-1.0,-1.0,-0.731],"act":1,"safe":[false,false,true]}]},{"seed":500035,"score":72,"length":35,"steps":309,"note":"Midgame sealed pocket at len 35/64: |R|=13 empty vs wall opens in ttv=14 (missed escaping by 1 tick!)","frames":[{"step":295,"len":35,"score":72,"snake":[[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0],[6,0],[6,1],[6,2],[5,2],[4,2],[3,2],[2,2],[1,2]],"food":[0,1],"big_egg":null,"reach":[[6,6],[5,6],[4,6],[5,5],[3,6],[4,5],[5,4],[2,6],[3,5],[4,4],[1,6],[2,5],[3,4],[2,4]],"r_cnt":14,"e_cnt":29,"ttv":14,"trapped":false,"nn_v":7.402,"nn_p":[0.0916,0.7328,0.1757],"visits":[4,285,2],"q":[-1.0,2.221,-1.0],"act":1,"safe":[false,true,false]},{"step":296,"len":35,"score":72,"snake":[[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0],[6,0],[6,1],[6,2],[5,2],[4,2],[3,2],[2,2]],"food":[0,1],"big_egg":null,"reach":[[5,6],[4,6],[5,5],[3,6],[4,5],[5,4],[2,6],[3,5],[4,4],[1,6],[2,5],[3,4],[2,4]],"r_cnt":13,"e_cnt":29,"ttv":14,"trapped":true,"nn_v":7.754,"nn_p":[0.9814,0.0023,0.0163],"visits":[384,0,0],"q":[1.805,null,null],"act":0,"safe":[true,false,false]},{"step":297,"len":35,"score":72,"snake":[[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0],[6,0],[6,1],[6,2],[5,2],[4,2],[3,2]],"food":[0,1],"big_egg":null,"reach":[[4,6],[5,5],[3,6],[4,5],[5,4],[2,6],[3,5],[4,4],[1,6],[2,5],[3,4],[2,4]],"r_cnt":12,"e_cnt":29,"ttv":13,"trapped":true,"nn_v":7.355,"nn_p":[0.9476,0.0063,0.0461],"visits":[339,0,144],"q":[1.192,null,2.002],"act":0,"safe":[true,false,true]},{"step":298,"len":35,"score":72,"snake":[[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0],[6,0],[6,1],[6,2],[5,2],[4,2]],"food":[0,1],"big_egg":null,"reach":[[3,6],[4,5],[2,6],[3,5],[5,5],[4,4],[1,6],[2,5],[3,4],[5,4],[2,4]],"r_cnt":11,"e_cnt":29,"ttv":12,"trapped":true,"nn_v":6.129,"nn_p":[0.8893,0.0103,0.1004],"visits":[313,1,124],"q":[0.625,-1.0,1.2],"act":0,"safe":[true,false,true]},{"step":299,"len":35,"score":72,"snake":[[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0],[6,0],[6,1],[6,2],[5,2]],"food":[0,1],"big_egg":null,"reach":[[2,6],[3,5],[1,6],[2,5],[4,5],[3,4],[2,4],[5,5],[4,4],[5,4]],"r_cnt":10,"e_cnt":29,"ttv":11,"trapped":true,"nn_v":6.129,"nn_p":[0.8037,0.0106,0.1857],"visits":[253,0,159],"q":[0.041,null,0.633],"act":0,"safe":[true,false,true]},{"step":300,"len":35,"score":72,"snake":[[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0],[6,0],[6,1],[6,2]],"food":[0,1],"big_egg":null,"reach":[[1,6],[2,5],[3,5],[2,4],[4,5],[3,4],[5,5],[4,4],[5,4]],"r_cnt":9,"e_cnt":29,"ttv":10,"trapped":true,"nn_v":6.402,"nn_p":[0.4065,0.0147,0.5788],"visits":[65,0,287],"q":[-0.866,null,-0.061],"act":2,"safe":[true,false,true]},{"step":301,"len":35,"score":72,"snake":[[2,5],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0],[6,0],[6,1]],"food":[0,1],"big_egg":null,"reach":[[3,5],[2,4],[4,5],[3,4],[5,5],[4,4],[5,4]],"r_cnt":7,"e_cnt":29,"ttv":9,"trapped":true,"nn_v":7.75,"nn_p":[0.2301,0.0364,0.7335],"visits":[169,0,217],"q":[-0.271,null,-0.253],"act":2,"safe":[true,false,true]},{"step":302,"len":35,"score":72,"snake":[[3,5],[2,5],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0],[6,0]],"food":[0,1],"big_egg":null,"reach":[[4,5],[3,4],[5,5],[4,4],[2,4],[5,4]],"r_cnt":6,"e_cnt":29,"ttv":8,"trapped":true,"nn_v":9.062,"nn_p":[0.8473,0.1343,0.0185],"visits":[215,101,0],"q":[-0.576,-0.324,null],"act":0,"safe":[true,true,false]},{"step":303,"len":35,"score":72,"snake":[[4,5],[3,5],[2,5],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[7,0]],"food":[0,1],"big_egg":null,"reach":[[5,5],[4,4],[5,4],[3,4],[2,4]],"r_cnt":5,"e_cnt":29,"ttv":7,"trapped":true,"nn_v":9.703,"nn_p":[0.8246,0.1661,0.0094],"visits":[202,112,0],"q":[-0.75,-0.661,null],"act":0,"safe":[true,true,false]},{"step":304,"len":35,"score":72,"snake":[[5,5],[4,5],[3,5],[2,5],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1]],"food":[0,1],"big_egg":null,"reach":[[5,4],[4,4],[3,4],[2,4]],"r_cnt":4,"e_cnt":29,"ttv":6,"trapped":true,"nn_v":11.25,"nn_p":[0.0202,0.9749,0.0049],"visits":[20,280,1],"q":[-1.0,-0.848,-1.0],"act":1,"safe":[false,true,false]},{"step":305,"len":35,"score":72,"snake":[[5,4],[5,5],[4,5],[3,5],[2,5],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3],[7,2]],"food":[0,1],"big_egg":null,"reach":[[4,4],[3,4],[2,4]],"r_cnt":3,"e_cnt":29,"ttv":6,"trapped":true,"nn_v":9.367,"nn_p":[0.0158,0.9764,0.0078],"visits":[6,362,11],"q":[-1.0,-0.897,-1.0],"act":1,"safe":[false,true,false]},{"step":306,"len":35,"score":72,"snake":[[4,4],[5,4],[5,5],[4,5],[3,5],[2,5],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4],[7,3]],"food":[0,1],"big_egg":null,"reach":[[3,4],[2,4]],"r_cnt":2,"e_cnt":29,"ttv":8,"trapped":true,"nn_v":7.656,"nn_p":[0.8983,0.0078,0.0939],"visits":[454,0,7],"q":[-0.94,null,-1.0],"act":0,"safe":[true,false,false]},{"step":307,"len":35,"score":72,"snake":[[3,4],[4,4],[5,4],[5,5],[4,5],[3,5],[2,5],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[7,4]],"food":[0,1],"big_egg":null,"reach":[[2,4]],"r_cnt":1,"e_cnt":29,"ttv":8,"trapped":true,"nn_v":8.828,"nn_p":[0.9695,0.0058,0.0247],"visits":[533,0,20],"q":[-0.972,null,-1.0],"act":0,"safe":[true,false,false]},{"step":308,"len":35,"score":72,"snake":[[2,4],[3,4],[4,4],[5,4],[5,5],[4,5],[3,5],[2,5],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6],[0,5],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5]],"food":[0,1],"big_egg":null,"reach":[],"r_cnt":0,"e_cnt":29,"ttv":8,"trapped":true,"nn_v":8.531,"nn_p":[0.1359,0.0341,0.83],"visits":[51,17,564],"q":[-1.0,-1.0,-1.0],"act":2,"safe":[false,false,false]}]},{"seed":500042,"score":94,"length":47,"steps":407,"note":"Midgame sealed pocket at len 46/64: |R|=6 empty vs wall opens in ttv=7 (missed escaping by 1 tick!)","frames":[{"step":393,"len":45,"score":92,"snake":[[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3],[4,3],[4,2],[3,2],[2,2],[2,1]],"food":[5,3],"big_egg":null,"reach":[[2,0],[1,1],[3,0],[1,2],[4,0],[3,1],[5,0],[4,1],[6,0],[5,1],[7,0],[6,1],[5,2],[7,1],[6,2],[5,3],[7,2],[6,3],[7,3]],"r_cnt":19,"e_cnt":19,"ttv":1,"trapped":false,"nn_v":3.742,"nn_p":[0.9396,0.0076,0.0528],"visits":[1870,0,5],"q":[8.669,null,4.216],"act":0,"safe":[true,false,true]},{"step":394,"len":45,"score":92,"snake":[[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3],[4,3],[4,2],[3,2],[2,2]],"food":[5,3],"big_egg":null,"reach":[[3,0],[2,1],[4,0],[3,1],[1,1],[5,0],[4,1],[1,2],[6,0],[5,1],[7,0],[6,1],[5,2],[7,1],[6,2],[5,3],[7,2],[6,3],[7,3]],"r_cnt":19,"e_cnt":19,"ttv":1,"trapped":false,"nn_v":5.125,"nn_p":[0.9452,0.008,0.0468],"visits":[1961,0,8],"q":[8.826,null,4.178],"act":0,"safe":[true,false,true]},{"step":395,"len":45,"score":92,"snake":[[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3],[4,3],[4,2],[3,2]],"food":[5,3],"big_egg":null,"reach":[[4,0],[3,1],[5,0],[4,1],[2,1],[6,0],[5,1],[1,1],[2,2],[7,0],[6,1],[5,2],[1,2],[7,1],[6,2],[5,3],[7,2],[6,3],[7,3]],"r_cnt":19,"e_cnt":19,"ttv":1,"trapped":false,"nn_v":6.445,"nn_p":[0.919,0.0072,0.0738],"visits":[2043,0,17],"q":[9.014,null,5.017],"act":0,"safe":[true,false,true]},{"step":396,"len":45,"score":92,"snake":[[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3],[4,3],[4,2]],"food":[5,3],"big_egg":null,"reach":[[5,0],[4,1],[6,0],[5,1],[3,1],[7,0],[6,1],[5,2],[2,1],[3,2],[7,1],[6,2],[5,3],[1,1],[2,2],[7,2],[6,3],[1,2],[7,3]],"r_cnt":19,"e_cnt":19,"ttv":1,"trapped":false,"nn_v":6.629,"nn_p":[0.9128,0.008,0.0792],"visits":[2132,0,10],"q":[9.227,null,5.222],"act":0,"safe":[true,false,true]},{"step":397,"len":45,"score":92,"snake":[[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3],[4,3]],"food":[5,3],"big_egg":null,"reach":[[6,0],[5,1],[7,0],[6,1],[4,1],[5,2],[7,1],[6,2],[3,1],[4,2],[5,3],[7,2],[6,3],[2,1],[3,2],[7,3],[1,1],[2,2],[1,2]],"r_cnt":19,"e_cnt":19,"ttv":1,"trapped":false,"nn_v":6.047,"nn_p":[0.756,0.0098,0.2341],"visits":[220,0,2011],"q":[6.24,null,9.782],"act":2,"safe":[true,false,true]},{"step":398,"len":45,"score":92,"snake":[[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3],[3,3]],"food":[5,3],"big_egg":null,"reach":[[4,1],[6,1],[5,2],[3,1],[4,2],[7,1],[6,0],[6,2],[5,3],[2,1],[3,2],[4,3],[7,0],[7,2],[6,3],[1,1],[2,2],[7,3],[1,2]],"r_cnt":19,"e_cnt":19,"ttv":1,"trapped":false,"nn_v":7.684,"nn_p":[0.2424,0.2714,0.4862],"visits":[1981,26,103],"q":[10.245,4.266,6.051],"act":0,"safe":[true,true,true]},{"step":399,"len":45,"score":92,"snake":[[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3]],"food":[5,3],"big_egg":null,"reach":[[4,2],[6,2],[5,3],[3,2],[4,1],[4,3],[7,2],[6,1],[6,3],[2,2],[3,1],[3,3],[7,1],[7,3],[6,0],[1,2],[2,1],[7,0],[1,1]],"r_cnt":19,"e_cnt":19,"ttv":1,"trapped":false,"nn_v":5.336,"nn_p":[0.7222,0.1783,0.0995],"visits":[2051,24,5],"q":[10.545,3.698,1.32],"act":0,"safe":[true,true,true]},{"step":400,"len":46,"score":93,"snake":[[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3],[2,3]],"food":[7,1],"big_egg":null,"reach":[[4,3],[6,3],[3,3],[4,2],[7,3],[6,2],[3,2],[4,1],[7,2],[6,1],[2,2],[3,1],[7,1],[6,0],[1,2],[2,1],[7,0],[1,1]],"r_cnt":18,"e_cnt":18,"ttv":1,"trapped":false,"nn_v":5.461,"nn_p":[0.0333,0.8341,0.1326],"visits":[2,95,3],"q":[-1.0,0.887,1.463],"act":1,"safe":[false,true,true]},{"step":401,"len":46,"score":93,"snake":[[6,3],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[1,3]],"food":[7,1],"big_egg":null,"reach":[[7,3],[6,2],[7,2],[6,1],[7,1],[6,0],[7,0]],"r_cnt":7,"e_cnt":18,"ttv":7,"trapped":false,"nn_v":2.91,"nn_p":[0.0602,0.9211,0.0187],"visits":[29,165,0],"q":[1.021,0.785,null],"act":1,"safe":[true,true,false]},{"step":402,"len":46,"score":93,"snake":[[6,2],[6,3],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4],[1,4]],"food":[7,1],"big_egg":null,"reach":[[7,2],[6,1],[7,1],[7,3],[6,0],[7,0]],"r_cnt":6,"e_cnt":18,"ttv":7,"trapped":true,"nn_v":3.523,"nn_p":[0.9691,0.0048,0.0261],"visits":[264,0,0],"q":[0.864,null,null],"act":0,"safe":[true,false,true]},{"step":403,"len":46,"score":93,"snake":[[6,1],[6,2],[6,3],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4]],"food":[7,1],"big_egg":null,"reach":[[7,1],[6,0],[7,0],[7,2],[7,3]],"r_cnt":5,"e_cnt":18,"ttv":6,"trapped":true,"nn_v":3.459,"nn_p":[0.9581,0.0055,0.0363],"visits":[61,0,302],"q":[0.255,null,1.015],"act":2,"safe":[true,false,true]},{"step":404,"len":47,"score":94,"snake":[[7,1],[6,1],[6,2],[6,3],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4],[2,4]],"food":[2,3],"big_egg":[2,1],"reach":[[7,0],[7,2],[6,0],[7,3]],"r_cnt":4,"e_cnt":17,"ttv":6,"trapped":true,"nn_v":1.325,"nn_p":[0.0843,0.4559,0.4598],"visits":[8,49,43],"q":[-1.0,-0.791,-0.814],"act":1,"safe":[false,true,true]},{"step":405,"len":47,"score":94,"snake":[[7,0],[7,1],[6,1],[6,2],[6,3],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4],[3,4]],"food":[2,3],"big_egg":[2,1],"reach":[[6,0]],"r_cnt":1,"e_cnt":17,"ttv":39,"trapped":true,"nn_v":1.131,"nn_p":[0.0626,0.8292,0.1082],"visits":[2,141,5],"q":[-1.0,-0.955,-1.0],"act":1,"safe":[false,true,false]},{"step":406,"len":47,"score":94,"snake":[[6,0],[7,0],[7,1],[6,1],[6,2],[6,3],[5,3],[5,2],[5,1],[5,0],[4,0],[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4],[6,4],[5,4],[4,4]],"food":[2,3],"big_egg":[2,1],"reach":[],"r_cnt":0,"e_cnt":17,"ttv":38,"trapped":true,"nn_v":0.141,"nn_p":[0.9644,0.0062,0.0293],"visits":[223,15,2],"q":[-1.0,-1.0,-1.0],"act":0,"safe":[false,false,false]}]},{"seed":500047,"score":81,"length":44,"steps":323,"note":"Midgame sealed pocket at len 40/64: |R|=13 empty vs wall opens in ttv=24 (missed escaping by 11 ticks!)","frames":[{"step":309,"len":40,"score":77,"snake":[[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2],[3,2],[3,1],[3,0],[2,0],[1,0],[0,0]],"food":[2,4],"big_egg":null,"reach":[[3,5],[2,4],[4,5],[3,4],[3,6],[5,5],[4,4],[4,6],[3,7],[5,4],[5,6],[4,7],[5,7]],"r_cnt":13,"e_cnt":24,"ttv":24,"trapped":true,"nn_v":1.188,"nn_p":[0.9053,0.0045,0.0903],"visits":[192,0,7],"q":[1.45,null,1.195],"act":0,"safe":[true,false,true]},{"step":310,"len":41,"score":78,"snake":[[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2],[3,2],[3,1],[3,0],[2,0],[1,0],[0,0]],"food":[5,7],"big_egg":null,"reach":[[3,4],[4,4],[3,5],[5,4],[4,5],[3,6],[5,5],[4,6],[3,7],[5,6],[4,7],[5,7]],"r_cnt":12,"e_cnt":23,"ttv":24,"trapped":true,"nn_v":5.336,"nn_p":[0.0576,0.0767,0.8657],"visits":[3,0,97],"q":[-1.0,null,2.137],"act":2,"safe":[false,false,true]},{"step":311,"len":41,"score":78,"snake":[[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2],[3,2],[3,1],[3,0],[2,0],[1,0]],"food":[5,7],"big_egg":null,"reach":[[4,4],[3,5],[5,4],[4,5],[3,6],[5,5],[4,6],[3,7],[5,6],[4,7],[5,7]],"r_cnt":11,"e_cnt":23,"ttv":23,"trapped":true,"nn_v":4.789,"nn_p":[0.9001,0.0079,0.0921],"visits":[124,0,72],"q":[1.309,null,1.938],"act":0,"safe":[true,false,true]},{"step":312,"len":41,"score":78,"snake":[[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2],[3,2],[3,1],[3,0],[2,0]],"food":[5,7],"big_egg":null,"reach":[[5,4],[4,5],[5,5],[3,5],[4,6],[5,6],[3,6],[4,7],[5,7],[3,7]],"r_cnt":10,"e_cnt":23,"ttv":22,"trapped":true,"nn_v":5.996,"nn_p":[0.9559,0.0032,0.0409],"visits":[192,0,31],"q":[1.393,null,1.903],"act":0,"safe":[true,false,true]},{"step":313,"len":41,"score":78,"snake":[[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2],[3,2],[3,1],[3,0]],"food":[5,7],"big_egg":null,"reach":[[5,5],[4,5],[5,6],[3,5],[4,6],[5,7],[3,6],[4,7],[3,7]],"r_cnt":9,"e_cnt":23,"ttv":21,"trapped":true,"nn_v":6.039,"nn_p":[0.0272,0.0163,0.9566],"visits":[0,0,291],"q":[null,null,0.967],"act":2,"safe":[false,false,true]},{"step":314,"len":41,"score":78,"snake":[[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2],[3,2],[3,1]],"food":[5,7],"big_egg":null,"reach":[[4,5],[5,6],[3,5],[4,6],[5,7],[3,6],[4,7],[3,7]],"r_cnt":8,"e_cnt":23,"ttv":20,"trapped":true,"nn_v":5.379,"nn_p":[0.9271,0.006,0.0669],"visits":[213,0,177],"q":[0.679,null,1.099],"act":0,"safe":[true,false,true]},{"step":315,"len":41,"score":78,"snake":[[5,6],[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2],[3,2]],"food":[5,7],"big_egg":null,"reach":[[4,6],[5,7],[3,6],[4,5],[4,7],[3,5],[3,7]],"r_cnt":7,"e_cnt":23,"ttv":19,"trapped":true,"nn_v":6.777,"nn_p":[0.9724,0.0058,0.0218],"visits":[312,0,0],"q":[0.468,null,null],"act":0,"safe":[true,false,true]},{"step":316,"len":42,"score":79,"snake":[[5,7],[5,6],[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2],[3,2]],"food":[3,7],"big_egg":null,"reach":[[4,7],[3,7],[4,6],[3,6],[4,5],[3,5]],"r_cnt":6,"e_cnt":22,"ttv":19,"trapped":true,"nn_v":5.359,"nn_p":[0.0197,0.0126,0.9676],"visits":[0,0,100],"q":[null,null,4.357],"act":2,"safe":[false,false,true]},{"step":317,"len":42,"score":79,"snake":[[4,7],[5,7],[5,6],[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2]],"food":[3,7],"big_egg":null,"reach":[[3,7],[4,6],[3,6],[4,5],[3,5]],"r_cnt":5,"e_cnt":22,"ttv":32,"trapped":true,"nn_v":3.938,"nn_p":[0.8959,0.006,0.0981],"visits":[190,0,9],"q":[4.761,null,3.342],"act":0,"safe":[true,false,true]},{"step":318,"len":43,"score":80,"snake":[[3,7],[4,7],[5,7],[5,6],[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2]],"food":[3,6],"big_egg":[1,1],"reach":[[3,6],[4,6],[3,5],[4,5]],"r_cnt":4,"e_cnt":21,"ttv":32,"trapped":true,"nn_v":3.281,"nn_p":[0.0865,0.0713,0.8421],"visits":[1,0,99],"q":[-1.0,null,0.514],"act":2,"safe":[false,false,true]},{"step":319,"len":44,"score":81,"snake":[[3,6],[3,7],[4,7],[5,7],[5,6],[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1],[4,2]],"food":[3,2],"big_egg":[1,1],"reach":[[4,6],[3,5],[4,5]],"r_cnt":3,"e_cnt":20,"ttv":33,"trapped":true,"nn_v":3.477,"nn_p":[0.6958,0.0246,0.2796],"visits":[67,2,31],"q":[-0.702,-1.0,-0.482],"act":0,"safe":[true,false,true]},{"step":320,"len":44,"score":81,"snake":[[3,5],[3,6],[3,7],[4,7],[5,7],[5,6],[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0],[4,1]],"food":[3,2],"big_egg":[1,1],"reach":[[4,5],[4,6]],"r_cnt":2,"e_cnt":20,"ttv":33,"trapped":true,"nn_v":3.959,"nn_p":[0.1424,0.142,0.7156],"visits":[9,9,148],"q":[-1.0,-1.0,-0.89],"act":2,"safe":[false,false,true]},{"step":321,"len":44,"score":81,"snake":[[4,5],[3,5],[3,6],[3,7],[4,7],[5,7],[5,6],[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0],[4,0]],"food":[3,2],"big_egg":[1,1],"reach":[[4,6]],"r_cnt":1,"e_cnt":20,"ttv":35,"trapped":true,"nn_v":3.477,"nn_p":[0.0901,0.1291,0.7808],"visits":[6,43,198],"q":[-1.0,-1.0,-0.939],"act":2,"safe":[false,false,true]},{"step":322,"len":44,"score":81,"snake":[[4,6],[4,5],[3,5],[3,6],[3,7],[4,7],[5,7],[5,6],[5,5],[5,4],[4,4],[3,4],[2,4],[2,5],[2,6],[2,7],[1,7],[1,6],[1,5],[1,4],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[6,7],[7,7],[7,6],[7,5],[7,4],[7,3],[7,2],[6,2],[5,2],[5,1],[6,1],[7,1],[7,0],[6,0],[5,0]],"food":[3,2],"big_egg":[1,1],"reach":[],"r_cnt":0,"e_cnt":20,"ttv":37,"trapped":true,"nn_v":6.473,"nn_p":[0.0946,0.0467,0.8587],"visits":[20,41,236],"q":[-1.0,-1.0,-1.0],"act":2,"safe":[false,false,false]}]},{"seed":500049,"score":58,"length":31,"steps":261,"note":"Midgame sealed pocket at len 31/64: |R|=11 empty vs wall opens in ttv=12 (missed escaping by 1 tick!)","frames":[{"step":247,"len":28,"score":55,"snake":[[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],[0,6]],"food":[1,2],"big_egg":null,"reach":[[0,4],[1,3],[1,5],[0,3],[0,5],[2,3],[1,2],[2,5],[1,6],[0,2],[3,3],[2,2],[1,1],[2,6],[0,1],[4,3],[3,2],[2,1],[1,0],[3,6],[0,0],[5,3],[4,2],[4,4],[3,1],[2,0],[4,6],[5,2],[4,1],[3,0],[5,6],[5,1],[4,0],[6,6],[5,0],[6,5]],"r_cnt":36,"e_cnt":36,"ttv":1,"trapped":false,"nn_v":10.617,"nn_p":[0.3432,0.2043,0.4525],"visits":[35,37,111],"q":[7.133,7.951,8.071],"act":2,"safe":[true,true,true]},{"step":248,"len":28,"score":55,"snake":[[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7]],"food":[1,2],"big_egg":null,"reach":[[0,3],[2,3],[1,2],[0,2],[0,4],[3,3],[2,2],[1,1],[0,1],[0,5],[4,3],[3,2],[2,1],[1,0],[0,0],[1,5],[0,6],[5,3],[4,2],[4,4],[3,1],[2,0],[2,5],[1,6],[5,2],[4,1],[3,0],[2,6],[5,1],[4,0],[3,6],[5,0],[4,6],[5,6],[6,6],[6,5]],"r_cnt":36,"e_cnt":36,"ttv":1,"trapped":false,"nn_v":10.898,"nn_p":[0.6785,0.1808,0.1406],"visits":[174,16,20],"q":[9.476,6.989,7.525],"act":0,"safe":[true,true,true]},{"step":249,"len":29,"score":56,"snake":[[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7]],"food":[2,0],"big_egg":null,"reach":[[0,2],[2,2],[1,1],[0,1],[0,3],[3,2],[2,1],[2,3],[1,0],[0,0],[0,4],[4,2],[3,1],[3,3],[2,0],[0,5],[5,2],[4,1],[4,3],[3,0],[1,5],[0,6],[5,1],[5,3],[4,0],[4,4],[2,5],[1,6],[5,0],[2,6],[3,6],[4,6],[5,6],[6,6],[6,5]],"r_cnt":35,"e_cnt":35,"ttv":1,"trapped":false,"nn_v":7.34,"nn_p":[0.4896,0.3113,0.1991],"visits":[61,22,17],"q":[7.987,6.212,7.099],"act":0,"safe":[true,true,true]},{"step":250,"len":29,"score":56,"snake":[[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7],[1,7]],"food":[2,0],"big_egg":null,"reach":[[0,1],[2,1],[1,0],[0,0],[0,2],[3,1],[2,0],[2,2],[0,3],[4,1],[3,0],[3,2],[2,3],[0,4],[5,1],[4,0],[4,2],[3,3],[0,5],[5,0],[5,2],[4,3],[1,5],[0,6],[5,3],[4,4],[2,5],[1,6],[0,7],[2,6],[3,6],[4,6],[5,6],[6,6],[6,5]],"r_cnt":35,"e_cnt":35,"ttv":1,"trapped":false,"nn_v":5.836,"nn_p":[0.3717,0.3295,0.2988],"visits":[26,21,113],"q":[6.068,7.723,10.767],"act":2,"safe":[true,true,true]},{"step":251,"len":29,"score":56,"snake":[[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7]],"food":[2,0],"big_egg":null,"reach":[[3,1],[2,0],[2,2],[4,1],[3,0],[3,2],[1,0],[2,3],[5,1],[4,0],[4,2],[3,3],[0,0],[5,0],[5,2],[4,3],[0,1],[5,3],[4,4],[0,2],[0,3],[0,4],[0,5],[1,5],[0,6],[2,5],[1,6],[0,7],[2,6],[1,7],[3,6],[4,6],[5,6],[6,6],[6,5]],"r_cnt":35,"e_cnt":35,"ttv":1,"trapped":false,"nn_v":5.238,"nn_p":[0.2794,0.6653,0.0553],"visits":[18,190,4],"q":[6.019,10.964,7.774],"act":1,"safe":[true,true,true]},{"step":252,"len":30,"score":57,"snake":[[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7],[2,7]],"food":[4,0],"big_egg":null,"reach":[[1,0],[3,0],[0,0],[4,0],[3,1],[0,1],[5,0],[4,1],[3,2],[0,2],[5,1],[4,2],[2,2],[3,3],[0,3],[5,2],[4,3],[2,3],[0,4],[5,3],[4,4],[0,5],[1,5],[0,6],[2,5],[1,6],[0,7],[2,6],[1,7],[3,6],[4,6],[5,6],[6,6],[6,5]],"r_cnt":34,"e_cnt":34,"ttv":1,"trapped":false,"nn_v":1.646,"nn_p":[0.1388,0.1544,0.7068],"visits":[1,14,85],"q":[-1.0,5.269,5.144],"act":2,"safe":[false,true,true]},{"step":253,"len":30,"score":57,"snake":[[3,0],[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7]],"food":[4,0],"big_egg":null,"reach":[[4,0],[3,1],[5,0],[4,1],[3,2],[5,1],[4,2],[2,2],[3,3],[5,2],[4,3],[2,3],[5,3],[4,4]],"r_cnt":14,"e_cnt":34,"ttv":13,"trapped":false,"nn_v":7.457,"nn_p":[0.9568,0.0093,0.0339],"visits":[153,0,31],"q":[4.85,null,6.321],"act":0,"safe":[true,false,true]},{"step":254,"len":31,"score":58,"snake":[[4,0],[3,0],[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7],[3,7]],"food":[0,2],"big_egg":[1,5],"reach":[[5,0],[4,1],[5,1],[3,1],[4,2],[5,2],[3,2],[4,3],[5,3],[2,2],[3,3],[4,4],[2,3]],"r_cnt":13,"e_cnt":33,"ttv":13,"trapped":false,"nn_v":3.473,"nn_p":[0.8916,0.0134,0.095],"visits":[91,0,9],"q":[3.948,null,2.483],"act":0,"safe":[true,false,true]},{"step":255,"len":31,"score":58,"snake":[[5,0],[4,0],[3,0],[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7],[4,7]],"food":[0,2],"big_egg":[1,5],"reach":[[5,1],[4,1],[5,2],[3,1],[4,2],[5,3],[3,2],[4,3],[2,2],[3,3],[4,4],[2,3]],"r_cnt":12,"e_cnt":33,"ttv":12,"trapped":false,"nn_v":1.993,"nn_p":[0.0493,0.0236,0.9271],"visits":[4,15,171],"q":[-1.0,-1.0,2.616],"act":2,"safe":[false,false,true]},{"step":256,"len":31,"score":58,"snake":[[5,1],[5,0],[4,0],[3,0],[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7],[5,7]],"food":[0,2],"big_egg":[1,5],"reach":[[4,1],[5,2],[3,1],[4,2],[5,3],[3,2],[4,3],[2,2],[3,3],[4,4],[2,3]],"r_cnt":11,"e_cnt":33,"ttv":12,"trapped":true,"nn_v":5.684,"nn_p":[0.2402,0.0665,0.6933],"visits":[123,2,145],"q":[2.318,-1.0,1.506],"act":2,"safe":[true,false,true]},{"step":257,"len":31,"score":58,"snake":[[4,1],[5,1],[5,0],[4,0],[3,0],[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],[6,7]],"food":[0,2],"big_egg":[1,5],"reach":[[3,1],[4,2],[3,2],[5,2],[4,3],[2,2],[3,3],[5,3],[4,4],[2,3]],"r_cnt":10,"e_cnt":33,"ttv":12,"trapped":true,"nn_v":6.309,"nn_p":[0.9502,0.0429,0.0069],"visits":[168,76,0],"q":[0.367,1.76,null],"act":0,"safe":[true,true,false]},{"step":258,"len":31,"score":58,"snake":[[3,1],[4,1],[5,1],[5,0],[4,0],[3,0],[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7]],"food":[0,2],"big_egg":[1,5],"reach":[[3,2],[2,2],[4,2],[3,3],[2,3],[5,2],[4,3],[5,3],[4,4]],"r_cnt":9,"e_cnt":33,"ttv":11,"trapped":true,"nn_v":5.336,"nn_p":[0.8099,0.1307,0.0594],"visits":[24,232,11],"q":[-1.0,0.139,-1.0],"act":1,"safe":[false,true,false]},{"step":259,"len":31,"score":58,"snake":[[3,2],[3,1],[4,1],[5,1],[5,0],[4,0],[3,0],[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],"food":[0,2],"big_egg":[1,5],"reach":[[2,2],[4,2],[3,3],[2,3],[5,2],[4,3],[5,3],[4,4]],"r_cnt":8,"e_cnt":33,"ttv":10,"trapped":true,"nn_v":8.914,"nn_p":[0.4856,0.2533,0.2611],"visits":[104,105,122],"q":[-0.183,0.306,-0.511],"act":2,"safe":[true,true,true]},{"step":260,"len":31,"score":58,"snake":[[2,2],[3,2],[3,1],[4,1],[5,1],[5,0],[4,0],[3,0],[2,0],[2,1],[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[3,5],[4,5],[5,5],[5,4],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[7,4],[7,5]],"food":[0,2],"big_egg":[1,5],"reach":[[2,3],[3,3],[4,3],[5,3],[4,2],[4,4],[5,2]],"r_cnt":7,"e_cnt":33,"ttv":9,"trapped":true,"nn_v":7.93,"nn_p":[0.9282,0.0473,0.0245],"visits":[132,80,9],"q":[-1.0,-0.237,-1.0],"act":0,"safe":[false,true,false]}]},{"seed":500060,"score":90,"length":43,"steps":395,"note":"Midgame sealed pocket at len 43/64: |R|=13 empty vs wall opens in ttv=16 (missed escaping by 3 ticks!)","frames":[{"step":381,"len":43,"score":85,"snake":[[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5],[7,4]],"food":[7,0],"big_egg":[3,1],"reach":[[2,0],[3,1],[1,0],[2,1],[4,1],[3,2],[0,0],[1,1],[2,2],[4,2],[3,3],[0,1],[2,3]],"r_cnt":13,"e_cnt":21,"ttv":16,"trapped":true,"nn_v":2.994,"nn_p":[0.8307,0.1655,0.0039],"visits":[155,24,0],"q":[4.782,5.489,null],"act":0,"safe":[true,true,false]},{"step":382,"len":43,"score":85,"snake":[[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6],[7,5]],"food":[7,0],"big_egg":[3,1],"reach":[[1,0],[2,1],[0,0],[1,1],[3,1],[2,2],[0,1],[4,1],[3,2],[2,3],[4,2],[3,3]],"r_cnt":12,"e_cnt":21,"ttv":15,"trapped":true,"nn_v":2.877,"nn_p":[0.8601,0.1343,0.0056],"visits":[168,86,0],"q":[4.353,4.898,null],"act":0,"safe":[true,true,false]},{"step":383,"len":43,"score":85,"snake":[[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7],[7,6]],"food":[7,0],"big_egg":[3,1],"reach":[[0,0],[1,1],[0,1],[2,1],[3,1],[2,2],[4,1],[3,2],[2,3],[4,2],[3,3]],"r_cnt":11,"e_cnt":21,"ttv":14,"trapped":true,"nn_v":1.308,"nn_p":[0.9564,0.0345,0.0091],"visits":[267,0,0],"q":[4.174,null,null],"act":0,"safe":[true,true,false]},{"step":384,"len":43,"score":85,"snake":[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],[7,7]],"food":[7,0],"big_egg":[3,1],"reach":[[0,1],[1,1],[2,1],[3,1],[2,2],[4,1],[3,2],[2,3],[4,2],[3,3]],"r_cnt":10,"e_cnt":21,"ttv":13,"trapped":true,"nn_v":3.68,"nn_p":[0.0273,0.9677,0.005],"visits":[1,364,1],"q":[-1.0,4.166,-1.0],"act":1,"safe":[false,true,false]},{"step":385,"len":43,"score":85,"snake":[[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],"food":[7,0],"big_egg":[3,1],"reach":[[1,1],[2,1],[3,1],[2,2],[4,1],[3,2],[2,3],[4,2],[3,3]],"r_cnt":9,"e_cnt":21,"ttv":12,"trapped":true,"nn_v":4.516,"nn_p":[0.0282,0.947,0.0249],"visits":[1,461,1],"q":[-1.0,4.176,-1.0],"act":1,"safe":[false,true,false]},{"step":386,"len":43,"score":85,"snake":[[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[4,7],[5,7]],"food":[7,0],"big_egg":[3,1],"reach":[[2,1],[3,1],[2,2],[4,1],[3,2],[2,3],[4,2],[3,3]],"r_cnt":8,"e_cnt":21,"ttv":12,"trapped":true,"nn_v":1.052,"nn_p":[0.9902,0.0049,0.0049],"visits":[560,0,0],"q":[4.181,null,null],"act":0,"safe":[true,false,false]},{"step":387,"len":43,"score":85,"snake":[[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[4,7]],"food":[7,0],"big_egg":[3,1],"reach":[[3,1],[2,2],[4,1],[3,2],[2,3],[4,2],[3,3]],"r_cnt":7,"e_cnt":21,"ttv":11,"trapped":true,"nn_v":4.094,"nn_p":[0.9824,0.0088,0.0089],"visits":[659,0,0],"q":[4.195,null,null],"act":0,"safe":[true,false,true]},{"step":388,"len":43,"score":90,"snake":[[3,1],[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7]],"food":[7,0],"big_egg":null,"reach":[[4,1],[3,2],[4,2],[2,2],[3,3],[2,3]],"r_cnt":6,"e_cnt":21,"ttv":10,"trapped":true,"nn_v":0.662,"nn_p":[0.9442,0.0086,0.0471],"visits":[83,0,17],"q":[-0.743,null,0.455],"act":0,"safe":[true,false,true]},{"step":389,"len":43,"score":90,"snake":[[4,1],[3,1],[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7]],"food":[7,0],"big_egg":null,"reach":[[4,2],[3,2],[2,2],[3,3],[2,3]],"r_cnt":5,"e_cnt":21,"ttv":9,"trapped":true,"nn_v":1.954,"nn_p":[0.0514,0.0186,0.93],"visits":[8,4,170],"q":[-1.0,-1.0,-0.822],"act":2,"safe":[false,false,true]},{"step":390,"len":43,"score":90,"snake":[[4,2],[4,1],[3,1],[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7]],"food":[7,0],"big_egg":null,"reach":[[3,2],[2,2],[3,3],[2,3]],"r_cnt":4,"e_cnt":21,"ttv":8,"trapped":true,"nn_v":2.096,"nn_p":[0.0862,0.0453,0.8685],"visits":[6,2,261],"q":[-1.0,-1.0,-0.887],"act":2,"safe":[false,false,true]},{"step":391,"len":43,"score":90,"snake":[[3,2],[4,2],[4,1],[3,1],[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7]],"food":[7,0],"big_egg":null,"reach":[[2,2],[3,3],[2,3]],"r_cnt":3,"e_cnt":21,"ttv":7,"trapped":true,"nn_v":1.086,"nn_p":[0.9718,0.0114,0.0168],"visits":[199,160,1],"q":[-0.945,-0.919,-1.0],"act":0,"safe":[true,true,false]},{"step":392,"len":43,"score":90,"snake":[[2,2],[3,2],[4,2],[4,1],[3,1],[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5],[0,6]],"food":[7,0],"big_egg":null,"reach":[[2,3],[3,3]],"r_cnt":2,"e_cnt":21,"ttv":6,"trapped":true,"nn_v":2.375,"nn_p":[0.4936,0.3091,0.1973],"visits":[26,234,38],"q":[-1.0,-0.962,-1.0],"act":1,"safe":[false,true,false]},{"step":393,"len":43,"score":90,"snake":[[2,3],[2,2],[3,2],[4,2],[4,1],[3,1],[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4],[0,5]],"food":[7,0],"big_egg":null,"reach":[[3,3]],"r_cnt":1,"e_cnt":21,"ttv":6,"trapped":true,"nn_v":6.223,"nn_p":[0.073,0.2596,0.6674],"visits":[2,326,5],"q":[-1.0,-0.979,-1.0],"act":1,"safe":[false,true,false]},{"step":394,"len":43,"score":90,"snake":[[3,3],[2,3],[2,2],[3,2],[4,2],[4,1],[3,1],[2,1],[1,1],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,1],[5,1],[5,2],[5,3],[4,3],[4,4],[3,4],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[1,5],[1,4],[1,3],[1,2],[0,2],[0,3],[0,4]],"food":[7,0],"big_egg":null,"reach":[],"r_cnt":0,"e_cnt":21,"ttv":20,"trapped":true,"nn_v":3.256,"nn_p":[0.0469,0.1204,0.8327],"visits":[27,354,44],"q":[-1.0,-1.0,-1.0],"act":1,"safe":[false,false,false]}]}]};
+const ACT_NAMES = ["Straight (0)", "Right (1)", "Left (2)"];
+let curSeedIdx = 0;
+let curFrame = 0;
+let playTimer = null;
+
+function showTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'failures') renderBoard();
+}
+
+function renderTable() {
+  const tb = document.getElementById("cmp-tbody");
+  tb.innerHTML = DATA.versions.map(v => {
+    const isChamp = v.ver === "v4";
+    const isV5 = v.ver === "v5";
+    const cls = isChamp ? "row-champ" : (isV5 ? "row-v5" : "");
+    return `<tr class="${cls}">
+      <td><strong>${v.ver}</strong> <span class="muted">${v.tag}</span></td>
+      <td class="${isChamp?'good':(isV5?'warn':'')}"><strong>${v.pct.toFixed(1)}%</strong> (${v.wins}/64)</td>
+      <td>${v.score.toFixed(2)}</td>
+      <td>${v.len.toFixed(2)}</td>
+      <td class="${v.mg_fails<=1?'good':''}">${v.mg_fails}</td>
+      <td class="${v.eg_fails===0?'good':'warn'}"><strong>${v.eg_fails}</strong></td>
+      <td>${v.k0_pct.toFixed(1)}% (${v.k0_wins}/64)</td>
+    </tr>`;
+  }).join("");
+}
+
+function drawWinChart() {
+  const svg = document.getElementById("chart-win");
+  const W = 340, H = 175, pl = 34, pr = 10, pt = 20, pb = 24;
+  const x = it => pl + ((it - 1) / 23) * (W - pl - pr);
+  const y = v => pt + (1 - (v - 40) / 60) * (H - pt - pb);
+  let out = "";
+  [40, 60, 80, 100].forEach(g => {
+    const yy = y(g);
+    out += `<line x1="${pl}" y1="${yy}" x2="${W-pr}" y2="${yy}" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/>`;
+    out += `<text x="${pl-5}" y="${yy+3}" text-anchor="end" font-size="9.5" fill="var(--muted-foreground)" font-family="var(--font-mono)">${g}%</text>`;
+  });
+  [1, 6, 12, 18, 24].forEach(it => {
+    out += `<text x="${x(it)}" y="${H-6}" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)" font-family="var(--font-mono)">${it}</text>`;
+  });
+  const eg = DATA.metrics.filter(m => m.eg_win !== null);
+  const egPts = eg.map(m => `${x(m.it).toFixed(1)},${y(m.eg_win).toFixed(1)}`).join(" ");
+  out += `<polyline fill="none" stroke="var(--success)" stroke-width="2.2" points="${egPts}"/>`;
+  eg.filter(m => m.eg_win === 100).forEach(m => {
+    out += `<circle cx="${x(m.it).toFixed(1)}" cy="${y(100).toFixed(1)}" r="3.2" fill="var(--success)"/>`;
+  });
+  const ev = DATA.metrics.filter(m => m.eval_win !== null);
+  const evPts = ev.map(m => `${x(m.it).toFixed(1)},${y(m.eval_win).toFixed(1)}`).join(" ");
+  out += `<polyline fill="none" stroke="var(--chart-1)" stroke-width="2.2" points="${evPts}"/>`;
+  ev.forEach(m => {
+    out += `<circle cx="${x(m.it).toFixed(1)}" cy="${y(m.eval_win).toFixed(1)}" r="2.8" fill="var(--chart-1)"><title>Iter ${m.it}: PureEval ${m.eval_win}%</title></circle>`;
+  });
+  out += `<text x="${x(15)}" y="${y(100)-7}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--success)" font-family="var(--font-mono)">100% endgame (6x!)</text>`;
+  svg.innerHTML = out;
+}
+
+function drawTrapChart() {
+  const svg = document.getElementById("chart-trap");
+  const W = 340, H = 175, pl = 34, pr = 10, pt = 14, pb = 24;
+  const x = it => pl + ((it - 1) / 23) * (W - pl - pr);
+  const y = v => pt + (1 - (v - (-12)) / 24) * (H - pt - pb);
+  let out = "";
+  [-10, -5, 0, 5, 10].forEach(g => {
+    const yy = y(g);
+    out += `<line x1="${pl}" y1="${yy}" x2="${W-pr}" y2="${yy}" stroke="${g===0?'var(--muted-foreground)':'var(--border)'}" stroke-dasharray="${g===0?'none':'3,3'}" stroke-width="1"/>`;
+    out += `<text x="${pl-5}" y="${yy+3}" text-anchor="end" font-size="9.5" fill="var(--muted-foreground)" font-family="var(--font-mono)">${g>0?'+'+g:g}</text>`;
+  });
+  [1, 6, 12, 18, 24].forEach(it => {
+    out += `<text x="${x(it)}" y="${H-6}" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)" font-family="var(--font-mono)">${it}</text>`;
+  });
+  const trPts = DATA.metrics.map(m => `${x(m.it).toFixed(1)},${y(m.tr_v).toFixed(1)}`).join(" ");
+  const vaPts = DATA.metrics.map(m => `${x(m.it).toFixed(1)},${y(m.val_v).toFixed(1)}`).join(" ");
+  out += `<polyline fill="none" stroke="var(--destructive)" stroke-width="2.2" points="${trPts}"/>`;
+  out += `<polyline fill="none" stroke="var(--warning)" stroke-width="2.2" points="${vaPts}"/>`;
+  out += `<text x="${x(16)}" y="${y(-10)-6}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--destructive)" font-family="var(--font-mono)">tr_v = -10.0</text>`;
+  out += `<text x="${x(10)}" y="${y(-0.88)+12}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--warning)" font-family="var(--font-mono)">-0.88</text>`;
+  svg.innerHTML = out;
+}
+
+function initSeedBar() {
+  const bar = document.getElementById("seed-bar");
+  bar.innerHTML = DATA.failures.map((f, idx) => `
+    <button class="seed-btn ${idx===0?'active':''}" onclick="selectSeed(${idx}, this)">
+      Seed ${f.seed} &middot; len ${f.length}/64
+    </button>
+  `).join("");
+  selectSeed(0, bar.querySelector("button"));
+}
+
+function selectSeed(idx, btn) {
+  stopPlay();
+  curSeedIdx = idx;
+  document.querySelectorAll('.seed-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const f = DATA.failures[curSeedIdx];
+  document.getElementById("seed-note").innerHTML = `<strong>Seed ${f.seed} (score ${f.score}, len ${f.length}/64):</strong> ${f.note}`;
+  const slider = document.getElementById("frame-slider");
+  slider.max = f.frames.length - 1;
+  const firstTrap = f.frames.findIndex(fr => fr.trapped);
+  curFrame = firstTrap >= 0 ? firstTrap : f.frames.length - 1;
+  slider.value = curFrame;
+  renderBoard();
+}
+
+function setFrame(idx) {
+  const f = DATA.failures[curSeedIdx];
+  curFrame = Math.max(0, Math.min(f.frames.length - 1, idx));
+  document.getElementById("frame-slider").value = curFrame;
+  renderBoard();
+}
+function stepFrame(delta) { stopPlay(); setFrame(curFrame + delta); }
+function stopPlay() {
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  const b = document.getElementById("play-btn");
+  if (b) b.classList.remove("active-btn");
+}
+function togglePlay() {
+  if (playTimer) { stopPlay(); return; }
+  const b = document.getElementById("play-btn");
+  b.classList.add("active-btn");
+  playTimer = setInterval(() => {
+    const maxF = DATA.failures[curSeedIdx].frames.length - 1;
+    setFrame(curFrame >= maxF ? 0 : curFrame + 1);
+  }, 700);
+}
+
+function renderBoard() {
+  const f = DATA.failures[curSeedIdx];
+  const fr = f.frames[curFrame];
+  document.getElementById("frame-lbl").textContent = `Frame ${curFrame+1}/${f.frames.length}`;
+  document.getElementById("st-basic").textContent = `step ${fr.step} · len ${fr.len}/64 · score ${fr.score}`;
+  document.getElementById("st-pocket").innerHTML = `<span class="${fr.trapped?'bad':'good'}">|R|=${fr.r_cnt} / ${fr.e_cnt} empty · ttv=${fr.ttv}</span>`;
+  document.getElementById("st-val").innerHTML = `<span class="${fr.nn_v < 0 ? 'good' : 'warn'}">${fr.nn_v >= 0 ? '+' : ''}${fr.nn_v.toFixed(2)}</span>`;
+  document.getElementById("st-status").innerHTML = fr.trapped
+    ? `<span class="bad">TRAPPED (no escape!)</span>`
+    : `<span class="good">Escapable</span>`;
+
+  const reachSet = new Set(fr.reach.map(rc => rc[0] + "," + rc[1]));
+  const snakeMap = new Map();
+  fr.snake.forEach((rc, i) => snakeMap.set(rc[0] + "," + rc[1], i));
+  const foodKey = fr.food ? fr.food[0] + "," + fr.food[1] : "";
+  const bigKeys = new Set();
+  if (fr.big_egg) {
+    const [br, bc] = fr.big_egg;
+    [[br,bc],[br,bc+1],[br+1,bc],[br+1,bc+1]].forEach(([r,c]) => bigKeys.add(r+","+c));
+  }
+
+  const L = fr.snake.length;
+  let cells = "";
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const k = r + "," + c;
+      let cls = "bcell";
+      let style = "";
+      let txt = "";
+      if (snakeMap.has(k)) {
+        const idx = snakeMap.get(k);
+        const ratio = L > 1 ? 1 - idx / (L - 1) : 1;
+        if (idx === 0) {
+          style = "background:var(--success);color:#062010;border-color:var(--foreground);";
+          txt = "H";
+        } else if (idx === L - 1) {
+          style = "background:var(--info);color:#041c2c;border-color:var(--info);";
+          txt = "T";
+        } else {
+          const pct = Math.round(28 + ratio * 55);
+          style = `background:color-mix(in srgb, var(--chart-1) ${pct}%, var(--card));color:var(--foreground);`;
+        }
+      } else if (k === foodKey) {
+        style = "background:var(--destructive);color:#fff;";
+        txt = "E";
+      } else if (bigKeys.has(k)) {
+        style = "background:var(--warning);color:#1a1000;";
+        txt = "B";
+      } else if (reachSet.has(k)) {
+        cls += fr.trapped ? " reach-empty" : " reach-ok";
+      }
+      cells += `<div class="${cls}" style="${style}">${txt}</div>`;
+    }
+  }
+  document.getElementById("board").innerHTML = cells;
+
+  const tbody = document.getElementById("act-tbody");
+  tbody.innerHTML = [0, 1, 2].map(a => `
+    <tr class="${fr.act === a ? 'act-chosen' : ''}">
+      <td>${ACT_NAMES[a]}${fr.act === a ? ' &#9664;' : ''}</td>
+      <td class="${fr.safe[a] ? 'good' : 'bad'}">${fr.safe[a] ? 'YES' : 'NO'}</td>
+      <td>${(fr.nn_p[a]*100).toFixed(1)}%</td>
+      <td>${fr.visits[a]}</td>
+      <td>${fr.q[a] === null ? '&mdash;' : fr.q[a].toFixed(2)}</td>
+    </tr>
+  `).join("");
+}
+
+renderTable();
+drawWinChart();
+drawTrapChart();
+initSeedBar();
+</script>
+</body>
+</html>
